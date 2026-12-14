@@ -11,13 +11,13 @@
 .brand strong{display:block;letter-spacing:1px;font-size:13px}.brand span{display:block;color:#9fcdf2;font-size:10px;margin-top:3px}
 .stats{display:flex;gap:13px;text-align:center}.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stats small{font-size:9px;color:#a8c9e6;letter-spacing:.8px}
 #message{position:absolute;top:88px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#061a32c9;border:1px solid #6aa9df;border-radius:20px;padding:9px 16px;font-weight:bold;font-size:13px;text-shadow:0 1px 3px #000}
-#aimInfo{position:absolute;top:132px;left:0;right:0;text-align:center;color:#e3f3ff;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}
+#aimInfo{display:none}
 #touchZones{position:absolute;inset:145px 0 95px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
 .touchZone{position:relative;width:50%;height:100%;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .leftZone{background:linear-gradient(90deg,rgba(8,38,69,.20),rgba(8,38,69,.03));border-right:1px solid #8ccaff38}
 .rightZone{background:linear-gradient(270deg,rgba(8,38,69,.20),rgba(8,38,69,.03));border-left:1px solid #8ccaff38}
-.zoneTitle{position:absolute;top:12px;left:0;right:0;text-align:center;font-size:10px;font-weight:800;letter-spacing:1.2px;color:#d9efff;text-shadow:0 2px 5px #000;opacity:.82}
-.zoneHelp{position:absolute;bottom:10px;left:8px;right:8px;text-align:center;font-size:9px;line-height:1.35;color:#c0def8;text-shadow:0 2px 5px #000;pointer-events:none;opacity:.72}
+.zoneTitle{display:none}
+.zoneHelp{display:none}
 .aimPad{position:absolute;width:min(27vw,112px);height:min(27vw,112px);left:29%;top:70%;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #b9dcf4;background:radial-gradient(circle,#17466dba 0%,#0a294abf 72%,#061a30c9 100%);box-shadow:0 0 0 4px #9ed6ff16,0 5px 16px #0007,inset 0 0 12px #9bd8ff22}
 .aimPad:before{content:"";position:absolute;inset:28%;border:1px solid #b9e2ff70;border-radius:50%}
 .aimPad:after{content:"";position:absolute;left:50%;top:12%;bottom:12%;width:1px;background:#b9e2ff55;pointer-events:none}
@@ -57,7 +57,7 @@ h1{font-size:clamp(29px,8vw,43px);line-height:1;margin:0 0 8px;letter-spacing:1p
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const host=document.getElementById('game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc7e8);scene.fog=new THREE.Fog(0x9bc7e8,28,65);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);camera.position.set(0,7.2,20.5);camera.lookAt(0,2.1,-3.3);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);const cameraTarget=new THREE.Vector3(0,2.1,-3.3);function fitCamera(){const landscape=innerWidth>innerHeight;camera.aspect=innerWidth/innerHeight;camera.fov=landscape?37:43;camera.position.set(0,landscape?6.6:7.2,landscape?15.8:20.5);camera.lookAt(cameraTarget);camera.updateProjectionMatrix()}fitCamera();
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe9f6ff,0x405b75,2.1));const key=new THREE.DirectionalLight(0xffffff,2.3);key.position.set(-7,15,9);key.castShadow=true;scene.add(key);
 const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness});
@@ -145,5 +145,5 @@ if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){en
 const swing=Math.sin(animTime*3)*.04;thrower.arms[0].rotation.x=swing;thrower.arms[1].rotation.x=-swing;thrower.legs[0].rotation.x=-swing;thrower.legs[1].rotation.x=swing;}
 $('top').style.display='flex';
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-(loop.last||now))/1000);loop.last=now;tick(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{fitCamera();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
