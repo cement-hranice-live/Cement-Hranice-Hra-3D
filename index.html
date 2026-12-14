@@ -12,7 +12,24 @@
 .stats{display:flex;gap:13px;text-align:center}.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stats small{font-size:9px;color:#a8c9e6;letter-spacing:.8px}
 #message{position:absolute;top:88px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#061a32c9;border:1px solid #6aa9df;border-radius:20px;padding:9px 16px;font-weight:bold;font-size:13px;text-shadow:0 1px 3px #000}
 #aimInfo{position:absolute;top:132px;left:0;right:0;text-align:center;color:#e3f3ff;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}
-#controls{position:absolute;bottom:15px;left:12px;right:12px;display:flex;align-items:end;justify-content:space-between;gap:10px}
+#touchZones{position:absolute;inset:145px 0 95px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
+.touchZone{position:relative;width:50%;height:100%;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.leftZone{background:linear-gradient(90deg,rgba(8,38,69,.20),rgba(8,38,69,.03));border-right:1px solid #8ccaff38}
+.rightZone{background:linear-gradient(270deg,rgba(8,38,69,.20),rgba(8,38,69,.03));border-left:1px solid #8ccaff38}
+.zoneTitle{position:absolute;top:8px;left:0;right:0;text-align:center;font-size:12px;font-weight:900;letter-spacing:1.5px;color:#d9efff;text-shadow:0 2px 5px #000}
+.zoneHelp{position:absolute;bottom:8px;left:8px;right:8px;text-align:center;font-size:10px;line-height:1.4;color:#c0def8;text-shadow:0 2px 5px #000;pointer-events:none}
+.aimPad{position:absolute;width:min(36vw,154px);height:min(36vw,154px);left:50%;top:52%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #a9dcff;background:radial-gradient(circle,#28669a 0%,#103b65 66%,#082541 100%);box-shadow:0 0 0 7px #9ed6ff20,0 8px 26px #0009,inset 0 0 18px #9bd8ff55}
+.aimPad:before{content:"";position:absolute;inset:23%;border:1px solid #b9e2ff88;border-radius:50%}
+.aimPad:after{content:"";position:absolute;left:50%;top:8%;bottom:8%;width:1px;background:#b9e2ff55;box-shadow:0 0 0 0 #fff;pointer-events:none}
+.padCross{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;align-items:center;justify-items:center;color:#e4f5ff;font-size:19px;font-weight:bold;text-shadow:0 2px 4px #000;pointer-events:none}
+.padCross .up{grid-column:2;grid-row:1}.padCross .left{grid-column:1;grid-row:2}.padCross .right{grid-column:3;grid-row:2}.padCross .down{grid-column:2;grid-row:3}
+#aimDot{position:absolute;left:50%;top:50%;width:25px;height:25px;border:3px solid #fff;border-radius:50%;background:#21a8ff88;box-shadow:0 0 0 5px #48baff55,0 0 18px #5bc4ff;transform:translate(-50%,-50%);pointer-events:none;transition:left .04s,top .04s}
+.powerPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:min(48vh,280px);display:flex;align-items:center;gap:10px}
+#powerMeter{height:100%;width:25px;border:2px solid #c7e9ff;border-radius:18px;background:#071a2ccc;overflow:hidden;box-shadow:0 0 0 5px #8acbff22,0 5px 18px #0008;display:flex;align-items:flex-end}
+#powerFill{display:block;width:100%;height:45%;border-radius:12px;background:linear-gradient(0deg,#22a7ff,#c5f1ff);box-shadow:0 0 14px #55bfff}
+.powerTicks{height:100%;display:flex;flex-direction:column;justify-content:space-between;color:#d8edff;font-size:9px;font-weight:bold;text-shadow:0 2px 4px #000}
+#powerValue{position:absolute;top:calc(100% + 13px);left:50%;transform:translateX(-50%);font-size:13px;font-weight:900;color:#fff;text-shadow:0 2px 5px #000;white-space:nowrap}
+#controls{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;z-index:7}
 .pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px);gap:4px}
 .pad button,.action{border:1px solid #b8ddff;background:#0b3966d9;color:white;border-radius:11px;font-weight:bold;box-shadow:0 4px 12px #0006;touch-action:manipulation}
 .pad button{font-size:18px}.pad .empty{visibility:hidden}
@@ -34,7 +51,7 @@ h1{font-size:clamp(29px,8vw,43px);line-height:1;margin:0 0 8px;letter-spacing:1p
 <div id="game"></div>
 <div id="top"><div class="brand"><strong>TJ CEMENT HRANICE</strong><span>SEDMIMETROVÉ HODY</span></div><div class="stats"><div><b id="goals">0</b><small>GÓLY</small></div><div><b id="saves">0</b><small>ZÁKROKY</small></div><div><b id="throws">0/5</b><small>HODY</small></div></div></div>
 <div id="message">PŘIPRAV SE NA SEDMIČKU</div><div id="aimInfo">Šipkami zamiř, podrž střelu pro sílu a uvolni.</div>
-<div id="touchZones" style="display:none"><div id="aimZone" class="touchZone leftZone"><span class="zoneTitle">ZAMÍŘENÍ</span><span class="zoneHelp">Pohybuj prstem<br>nahoru / dolů / do stran</span><div id="aimDot"></div></div><div id="powerZone" class="touchZone rightZone"><span class="zoneTitle">SÍLA HODU</span><span class="zoneHelp">Táhni nahoru pro větší sílu<br>pusť pro hod</span><div id="powerMeter"><i id="powerFill"></i></div><div id="powerValue">45 %</div></div></div><div id="controls" style="display:none"><button id="shoot" class="action">HODIT<br>NA BRANKU</button></div>
+<div id="touchZones" style="display:none"><div id="aimZone" class="touchZone leftZone"><span class="zoneTitle">ZAMĚŘENÍ HODU</span><div class="aimPad"><div class="padCross"><span class="up">▲</span><span class="left">◀</span><span class="right">▶</span><span class="down">▼</span></div><div id="aimDot"></div></div><span class="zoneHelp">Posouvej kurzor v kruhovém ovladači<br>a vyber místo v brance</span></div><div id="powerZone" class="touchZone rightZone"><span class="zoneTitle">SÍLA STŘELY</span><div class="powerPanel"><div class="powerTicks"><span>MAX</span><span>75</span><span>50</span><span>25</span><span>MIN</span></div><div id="powerMeter"><i id="powerFill"></i></div><div id="powerValue">45 %</div></div><span class="zoneHelp">Táhni nahoru = větší síla<br>puštěním vystřelíš</span></div></div><div id="controls" style="display:none"><button id="shoot" class="action">HODIT<br>NA BRANKU</button></div>
 <div id="menu" class="panel"><div class="card"><h1>SEDMIČKY<br><em>CEMENT HRANICE</em></h1><p class="sub">Otestuj přesnost, sílu a cit pro házenkářskou sedmičku. Překonej brankáře v pěti pokusech.</p><button class="menuBtn" id="start">ZAČÍT HÁZET</button><button class="menuBtn alt" id="practice">TRÉNINK BEZ LIMITU</button><p class="note">Ovládání: levou polovinou nastav směr hodu. Na pravé polovině táhni nahoru pro zvýšení síly a pusť pro vystřelení.</p></div></div>
 <div id="result" class="panel"><div class="card"><h1>KONEC SÉRIE</h1><div id="resultScore">0 / 5</div><h2 id="resultTitle">Dobrá práce!</h2><p class="sub" id="resultText"></p><button class="menuBtn" id="again">HRÁT ZNOVU</button><button class="menuBtn alt" id="home">HLAVNÍ MENU</button></div></div>
 <script type="module">
@@ -70,7 +87,7 @@ const $=id=>document.getElementById(id),message=$('message'),aimInfo=$('aimInfo'
 function status(s){message.textContent=s}
 function updateStats(){$('goals').textContent=goals;$('saves').textContent=saves;$('throws').textContent=practice?shots+'/∞':shots+'/5'}
 function setAim(){aimMarker.position.set(aimingX*1.35,1.2+aimingY*1.05,-6.88)}
-function resetThrow(){phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.width='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,0);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ball.position.set(.35,1.55,.18);ball.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
+function resetThrow(){phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.height='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,0);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ball.position.set(.35,1.55,.18);ball.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
 function start(isPractice){practice=isPractice;shots=0;goals=0;saves=0;throwNumber=0;updateStats();menu.style.display='none';result.style.display='none';controls.style.display='flex';touchZones.style.display='flex';$('top').style.display='flex';resetThrow()}
 function endSeries(){controls.style.display='none';touchZones.style.display='none';result.style.display='flex';$('resultScore').textContent=goals+' / '+shots;$('resultTitle').textContent=goals>=4?'Výborná střelecká forma!':goals>=2?'Dobrá práce!':'Trénink dělá mistra.';$('resultText').textContent='Proměněné sedmičky: '+goals+'. Zákroky brankáře: '+saves+'. Zkus další sérii a překonej svůj výsledek.'}
 function moveAim(dx,dy){if(phase!=='ready')return;aimingX=Math.max(-1,Math.min(1,aimingX+dx));aimingY=Math.max(-.85,Math.min(.9,aimingY+dy));setAim();status('ZAMÍŘENO • '+(aimingX<-.3?'LEVÁ STRANA':aimingX>.3?'PRAVÁ STRANA':'STŘED'))}
@@ -103,7 +120,7 @@ powerZone.addEventListener('pointermove',e=>{
  if(e.pointerId!==powerPointer||!powerOrigin||phase!=='ready')return;
  const rise=(powerOrigin.y-e.clientY)/(innerHeight*.42);
  power=Math.max(35,Math.min(100,Math.round(35+rise*65)));
- $('powerFill').style.width=power+'%';$('powerValue').textContent=power+' %';
+ $('powerFill').style.height=power+'%';$('powerValue').textContent=power+' %';
  status('SÍLA HODU '+power+' %');e.preventDefault();
 });
 function endPower(e){
