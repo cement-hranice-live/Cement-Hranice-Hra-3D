@@ -61,7 +61,7 @@ const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);const
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe9f6ff,0x405b75,2.1));const key=new THREE.DirectionalLight(0xffffff,2.3);key.position.set(-7,15,9);key.castShadow=true;scene.add(key);
 const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,34),mat(0xc9a879));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;floor.receiveShadow=true;scene.add(floor);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,34),new THREE.MeshStandardMaterial({color:0xb99163,roughness:.42,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;floor.receiveShadow=true;scene.add(floor);
 const courtLine=new THREE.LineBasicMaterial({color:0xffffff});function line(points){scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(...p))),courtLine))}
 line([[-10,.025,0],[10,.025,0]]);line([[-10,.025,-7],[10,.025,-7]]);
 // Oblouk brankoviště a čára sedmi metrů
@@ -72,13 +72,33 @@ const ceiling=new THREE.Mesh(new THREE.BoxGeometry(31,.35,30),roof);ceiling.posi
 for(let x=-12;x<=12;x+=6){const lamp=new THREE.Mesh(new THREE.BoxGeometry(3,.13,.5),new THREE.MeshBasicMaterial({color:0xfff4d6}));lamp.position.set(x,9.3,-1);scene.add(lamp)}
 // Branka a síť
 const postMat=mat(0xffffff),redMat=mat(0x176fc0);for(const x of [-1.45,1.45]){const p=new THREE.Mesh(new THREE.BoxGeometry(.10,2,.10),postMat);p.position.set(x,1,-7);p.castShadow=true;scene.add(p)}const cross=new THREE.Mesh(new THREE.BoxGeometry(3,.10,.10),postMat);cross.position.set(0,2,-7);scene.add(cross);
-const net=new THREE.Mesh(new THREE.BoxGeometry(3,2,1.1),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.22}));net.position.set(0,1,-7.55);scene.add(net);
+const netMat=new THREE.LineBasicMaterial({color:0xe8f2f7,transparent:true,opacity:.72});
+for(let x=-1.42;x<=1.43;x+=.18){const xx=Math.min(x,1.43);const pts=[new THREE.Vector3(xx,.06,-7.03),new THREE.Vector3(xx,1.96,-7.03),new THREE.Vector3(xx,1.96,-8.05),new THREE.Vector3(xx,.06,-8.05)];scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),netMat))}
+for(let y=.08;y<=1.95;y+=.16){const pts=[new THREE.Vector3(-1.43,y,-7.03),new THREE.Vector3(1.43,y,-7.03),new THREE.Vector3(1.43,y,-8.05),new THREE.Vector3(-1.43,y,-8.05)];scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),netMat))}
+for(let z=-7.03;z>=-8.05;z-=.16){scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.43,.05,z),new THREE.Vector3(-1.43,1.95,z),new THREE.Vector3(1.43,1.95,z),new THREE.Vector3(1.43,.05,z)]),netMat))}
+
 const line7=new THREE.Mesh(new THREE.BoxGeometry(2,.035,.07),new THREE.MeshBasicMaterial({color:0xffffff}));line7.position.set(0,.045,0);scene.add(line7);
 // tribuny, sedačky, mantinely
 for(let row=0;row<5;row++)for(let col=0;col<24;col++){const seat=new THREE.Mesh(new THREE.BoxGeometry(.55,.35,.48),mat([0x15558b,0x236fa7,0xe5edf5,0x8c2635][(row+col)%4]));seat.position.set(-8.1+col*.7,.5+row*.43,-11.3-row*.63);scene.add(seat)}
 const board=new THREE.Mesh(new THREE.BoxGeometry(20,.65,.25),new THREE.MeshBasicMaterial({color:0x07549a}));board.position.set(0,.5,2.2);scene.add(board);
-function limb(parent,x,y,z,length,radius,color){const pivot=new THREE.Group();pivot.position.set(x,y,z);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.78,radius,length,9),mat(color));mesh.position.y=-length/2;mesh.castShadow=true;pivot.add(mesh);parent.add(pivot);return pivot}
-function makePerson({x=0,z=0,shirt=0x0878cf,shorts=0x102e4c,keeper=false}={}){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(keeper?.52:.43,keeper?.78:.72,5,10),mat(shirt));body.position.y=1.35;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),mat(0xe0b28b));head.position.y=2.25;g.add(head);const pants=new THREE.Mesh(new THREE.BoxGeometry(.7,.38,.48),mat(shorts));pants.position.y=.73;g.add(pants);const arms=[limb(g,-.46,1.75,0,.83,.13,0xe0b28b),limb(g,.46,1.75,0,.83,.13,0xe0b28b)];const legs=[limb(g,-.2,.65,0,.75,.14,0x243b59),limb(g,.2,.65,0,.75,.14,0x243b59)];for(const s of [-1,1]){const shoe=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.48),mat(0x111d2a));shoe.position.set(s*.2,.12,.08);g.add(shoe)}g.position.set(x,0,z);scene.add(g);return {group:g,arms,legs,homeX:x,homeZ:z}}
+function limb(parent,x,y,z,length,radius,color){const pivot=new THREE.Group();pivot.position.set(x,y,z);const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length*.72,5,10),mat(color,.62));mesh.position.y=-length*.38;mesh.castShadow=true;mesh.receiveShadow=true;pivot.add(mesh);parent.add(pivot);return pivot}
+function makePerson({x=0,z=0,shirt=0x0878cf,shorts=0x102e4c,keeper=false}={}){
+ const g=new THREE.Group(),skin=mat(0xc98f6c,.78),cloth=mat(shirt,.82),darkCloth=mat(shorts,.88),shoeMat=mat(0x172334,.48);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(keeper?.43:.37,keeper?.62:.58,7,12),cloth);torso.position.y=1.38;torso.scale.set(1,.98,.78);torso.castShadow=true;torso.receiveShadow=true;g.add(torso);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.22,12),skin);neck.position.y=1.91;g.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.255,20,16),skin);head.position.y=2.19;head.scale.set(.9,1.12,.92);head.castShadow=true;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.258,16,10,0,Math.PI*2,0,Math.PI*.48),mat(0x30251f,.95));hair.position.set(0,2.29,-.015);g.add(hair);
+ for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),skin);ear.position.set(side*.245,2.17,0);g.add(ear)}
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(.145,.025,8,20),mat(keeper?0xf0f0f0:0xd9efff));collar.rotation.x=Math.PI/2;collar.position.set(0,1.79,.02);g.add(collar);
+ const shortsMesh=new THREE.Mesh(new THREE.BoxGeometry(.62,.38,.43),darkCloth);shortsMesh.position.y=.82;shortsMesh.castShadow=true;g.add(shortsMesh);
+ const stripeMat=mat(keeper?0xf4f4f4:0x9bdcff,.7);
+ for(const side of [-1,1]){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.045,.5,.025),stripeMat);stripe.position.set(side*.29,1.38,.29);g.add(stripe)}
+ const arms=[limb(g,-.39,1.72,0,.68,.105,0xc98f6c),limb(g,.39,1.72,0,.68,.105,0xc98f6c)];
+ const forearms=[limb(arms[0],0,-.48,0,.48,.082,0xc98f6c),limb(arms[1],0,-.48,0,.48,.082,0xc98f6c)];
+ const legs=[limb(g,-.19,.69,0,.62,.12,0x26374d),limb(g,.19,.69,0,.62,.12,0x26374d)];
+ const socks=[];for(const side of [-1,1]){const sock=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.28,12),mat(keeper?0xf1f1f1:shirt,.78));sock.position.set(side*.19,.28,.015);g.add(sock);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.27,.14,.43),shoeMat);shoe.position.set(side*.19,.09,.08);shoe.castShadow=true;g.add(shoe)}
+ g.position.set(x,0,z);scene.add(g);return {group:g,arms,forearms,legs,homeX:x,homeZ:z}
+}
 const thrower=makePerson({x:0,z:0,shirt:0x0878cf}),keeper=makePerson({x:0,z:-6.45,shirt:0xd43b43,shorts:0x202c3b,keeper:true});thrower.group.scale.setScalar(.82);keeper.group.scale.setScalar(.76);
 const ball=new THREE.Mesh(new THREE.SphereGeometry(.22,20,16),mat(0xf39b22,.4));ball.castShadow=true;scene.add(ball);
 const aimMarker=new THREE.Mesh(new THREE.RingGeometry(.19,.27,32),new THREE.MeshBasicMaterial({color:0x65d4ff,side:THREE.DoubleSide}));aimMarker.position.set(0,1.5,-6.88);scene.add(aimMarker);
