@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071a35"><title>Cement Hranice hra 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06152b;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(3,14,32,.92),rgba(8,39,76,.78));padding:20px}
+.card{width:min(440px,100%);padding:28px 22px;border:1px solid #4a8ac5;border-radius:22px;background:linear-gradient(160deg,rgba(13,48,88,.96),rgba(4,17,37,.97));box-shadow:0 20px 70px #0009;text-align:center}
+h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:0 0 8px;letter-spacing:1px} .sub{color:#9bc9f4;margin:0 0 24px}
+button,select{font-size:17px;border:0;border-radius:12px;padding:14px 18px;font-weight:700}
+button{background:linear-gradient(180deg,#38a2ff,#1263b5);color:white;width:100%;margin:7px 0;box-shadow:0 5px 0 #07447f}
+button.secondary{background:#183a5d;box-shadow:none;border:1px solid #4779a8}
+select{background:#f1f7ff;color:#09213e;width:100%;margin:10px 0 14px}
+label{display:block;text-align:left;color:#c5e1fb;font-size:14px;margin-top:12px}
+#hud{position:absolute;top:12px;left:12px;right:12px;display:none;justify-content:space-between;align-items:center;pointer-events:none}
+.score{background:#071a35dd;border:1px solid #5b9bd1;border-radius:12px;padding:9px 14px;font-weight:bold}
+#hint{position:absolute;top:64px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 4px #000;pointer-events:none;font-size:13px}
+#controls{position:absolute;bottom:18px;left:0;right:0;display:none;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+#stick{width:116px;height:116px;border-radius:50%;background:#c9e5ff35;border:2px solid #d5edff99;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#e8f5ffcc;border:2px solid #fff}
+.actions{display:flex;gap:10px;pointer-events:auto}
+.actions button{width:68px;height:68px;border-radius:50%;padding:5px;font-size:12px;margin:0;background:#126dc8dd;border:2px solid #b9e1ff;box-shadow:none}
+#back{position:absolute;top:12px;left:12px;width:auto;padding:9px 14px;display:none;pointer-events:auto}
+@media(max-height:500px){#stick{width:88px;height:88px}#knob{left:22px;top:22px;width:40px;height:40px}.actions button{width:58px;height:58px}}
+</style></head>
+<body><div id="game"></div>
+<div id="menu" class="panel"><div class="card"><h1>CEMENT<br>HRANICE HRA 3D</h1><p class="sub">Házenkářská hra • první prototyp</p>
+<button id="play">HRÁT</button><button class="secondary" id="player">VÝBĚR HRÁČE</button><button class="secondary" id="teams">VÝBĚR TÝMU</button><button class="secondary" id="settings">NASTAVENÍ</button><p style="font-size:12px;color:#8fb4d8;margin:18px 0 0">Vývojová ukázka – postupně přidáme skutečné hraní.</p></div></div>
+<div id="playerPanel" class="panel" style="display:none"><div class="card"><h1>VÝBĚR HRÁČE</h1><label for="number">Číslo dresu (1–99)</label><select id="number"></select><button id="savePlayer">POTVRDIT</button><button class="secondary backMenu">ZPĚT</button></div></div>
+<div id="teamPanel" class="panel" style="display:none"><div class="card"><h1>VÝBĚR TÝMU</h1><p>Domácí tým</p><h2 style="color:#67baff">TJ CEMENT HRANICE</h2><p>První soupeř</p><h2 style="color:#ff8585">ČERVENÝ TÝM</h2><button class="secondary backMenu">ZPĚT</button></div></div>
+<div id="settingsPanel" class="panel" style="display:none"><div class="card"><h1>NASTAVENÍ</h1><p>Grafika: 3D herní</p><p>Kamera: televizní pohled z boku</p><p>Délka zápasu: 2 × 5 minut (plánováno)</p><button class="secondary backMenu">ZPĚT</button></div></div>
+<div id="hud"><div class="score">CEMENT <span id="score">0 : 0</span> SOUPEŘ</div><div class="score" id="clock">10:00</div></div><div id="hint"></div>
+<button id="back" class="secondary">MENU</button>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div class="actions"><button id="pass">PŘIHRÁVKA</button><button id="shoot">STŘELA</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.getElementById('game');const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc7e8);scene.fog=new THREE.Fog(0x9cc7e8,35,75);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);camera.position.set(0,20,31);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x557080,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,18,12);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,22),mat(0x176c9a));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const court=new THREE.Mesh(new THREE.PlaneGeometry(38,20),mat(0xd7b27c));court.rotation.x=-Math.PI/2;court.position.y=.015;court.receiveShadow=true;scene.add(court);
+const lineMat=new THREE.MeshBasicMaterial({color:0xffffff});function line(x1,z1,x2,z2){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,.04,z1),new THREE.Vector3(x2,.04,z2)]);scene.add(new THREE.Line(g,lineMat))}
+line(-18,-9,18,-9);line(-18,9,18,9);line(-18,-9,-18,9);line(18,-9,18,9);line(0,-9,0,9);
+function arc(cx,cz,r,start,end){const pts=[];for(let i=0;i<=60;i++){let a=start+(end-start)*i/60;pts.push(new THREE.Vector3(cx+Math.cos(a)*r,.045,cz+Math.sin(a)*r))}scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat))}
+arc(-16,0,6,-Math.PI/2,Math.PI/2);arc(16,0,6,Math.PI/2,Math.PI*1.5);arc(-16,0,9,-Math.PI/2,Math.PI/2);arc(16,0,9,Math.PI/2,Math.PI*1.5);
+function goal(x,dir){const post=mat(0xffffff);for(const z of [-2,2]){const p=new THREE.Mesh(new THREE.BoxGeometry(.18,2.8,.18),post);p.position.set(x,1.4,z);scene.add(p)}const bar=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,4),post);bar.position.set(x,2.8,0);scene.add(bar);const net=new THREE.Mesh(new THREE.BoxGeometry(.8,2.7,4),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.22}));net.position.set(x-dir*.4,1.35,0);scene.add(net)}
+goal(-18,1);goal(18,-1);
+const players=[];function makePlayer(x,z,color,num,controlled=false){const group=new THREE.Group();const jersey=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.75,4,8),mat(color));jersey.position.y=1.35;jersey.castShadow=true;group.add(jersey);const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),mat(0xe4b58d));head.position.y=2.15;head.castShadow=true;group.add(head);const shorts=new THREE.Mesh(new THREE.BoxGeometry(.72,.35,.48),mat(0x172b43));shorts.position.y=.72;group.add(shorts);const n=document.createElement('canvas');n.width=128;n.height=128;const ctx=n.getContext('2d');ctx.fillStyle='white';ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(num),64,65);const tex=new THREE.CanvasTexture(n);const badge=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:tex,transparent:true}));badge.position.set(0,1.45,-.49);group.add(badge);group.position.set(x,0,z);scene.add(group);const obj={group,x,z,controlled,num,homeX:x,homeZ:z};players.push(obj);return obj}
+const home=[makePlayer(-5,-6,0x0876d1,7),makePlayer(-8,-3,0x0876d1,11),makePlayer(-10,0,0x0876d1,14),makePlayer(-8,3,0x0876d1,18),makePlayer(-5,6,0x0876d1,22),makePlayer(-15,-1,0x0876d1,1),makePlayer(-2,0,0x0876d1,10,true)];
+const away=[makePlayer(5,-6,0xd93636,4),makePlayer(8,-3,0xd93636,8),makePlayer(10,0,0xd93636,12),makePlayer(8,3,0xd93636,16),makePlayer(5,6,0xd93636,20),makePlayer(15,1,0xd93636,1),makePlayer(2,0,0xd93636,9)];
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),mat(0xf4a52d));ball.position.set(-1,1,0);ball.castShadow=true;scene.add(ball);
+let chosen=10,playing=false,score=0,ballVel=new THREE.Vector3(),move={x:0,z:0},last=0;
+const menu=document.getElementById('menu');function show(id){for(const p of ['menu','playerPanel','teamPanel','settingsPanel'])document.getElementById(p).style.display=p===id?'flex':'none'}
+for(let i=1;i<=99;i++){const o=document.createElement('option');o.value=i;o.textContent='Číslo '+i;if(i===10)o.selected=true;document.getElementById('number').appendChild(o)}
+document.getElementById('player').onclick=()=>show('playerPanel');document.getElementById('teams').onclick=()=>show('teamPanel');document.getElementById('settings').onclick=()=>show('settingsPanel');document.querySelectorAll('.backMenu').forEach(b=>b.onclick=()=>show('menu'));
+document.getElementById('savePlayer').onclick=()=>{chosen=+document.getElementById('number').value;home[6].num=chosen;show('menu')};
+const hud=document.getElementById('hud'),controls=document.getElementById('controls'),hint=document.getElementById('hint');
+document.getElementById('play').onclick=()=>{show('');playing=true;hud.style.display='flex';controls.style.display='flex';document.getElementById('back').style.display='block';hint.textContent='Zkušební 3D hřiště • pohyb joystickem, střela a přihrávka jsou připravené k dalšímu vývoji';};
+document.getElementById('back').onclick=()=>{playing=false;hud.style.display='none';controls.style.display='none';document.getElementById('back').style.display='none';hint.textContent='';show('menu')};
+function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/43,dy=(e.clientY-cy)/43;const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}move.x=dx;move.z=dy;knob.style.transform='translate('+dx*30+'px,'+dy*30+'px)'}
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);setStick(e)});stick.addEventListener('pointermove',e=>{if(e.buttons)setStick(e)});function reset(){move={x:0,z:0};knob.style.transform='translate(0,0)'}stick.addEventListener('pointerup',reset);stick.addEventListener('pointercancel',reset);
+document.getElementById('shoot').onclick=()=>{if(!playing)return;ball.position.set(home[6].group.position.x+.7,1.7,home[6].group.position.z);ballVel.set(13,2,(Math.random()-.5)*3);};document.getElementById('pass').onclick=()=>{if(!playing)return;ball.position.set(home[6].group.position.x,1.5,home[6].group.position.z);ballVel.set(7,1,(Math.random()-.5)*2)};
+function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-last)/1000||0,.04);last=t;if(playing){const p=home[6];p.group.position.x=Math.max(-17,Math.min(17,p.group.position.x+move.x*dt*6));p.group.position.z=Math.max(-8,Math.min(8,p.group.position.z+move.z*dt*6));p.group.rotation.y=Math.atan2(move.x,move.z);home.slice(0,6).forEach((q,i)=>{q.group.position.x+=(q.homeX-q.group.position.x)*dt*.5;q.group.position.z+=(q.homeZ-q.group.position.z)*dt*.5});away.forEach((q,i)=>{const targetX= Math.min(13,ball.position.x+4+i%3);q.group.position.x+=(targetX-q.group.position.x)*dt*.18;q.group.position.z+=(q.homeZ-q.group.position.z)*dt*.18});ball.position.addScaledVector(ballVel,dt);ballVel.y-=9.8*dt;if(ball.position.y<.3){ball.position.y=.3;ballVel.y=Math.abs(ballVel.y)*.55;ballVel.x*=.8;ballVel.z*=.8}if(ball.position.x>18||ball.position.x< -18){ballVel.set(0,0,0);ball.position.set(0,1,0)}document.getElementById('clock').textContent='10:00';}renderer.render(scene,camera)}
+animate(0);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
