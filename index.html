@@ -247,8 +247,8 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
  },undefined,error=>{if(fallbackUrl){console.warn('External GLB unavailable; trying bundled model:',url,error);loadPlayerGLB(person,fallbackUrl,{height,faceCamera,fallbackUrl:null});return;}console.info('GLB model unavailable; keeping procedural player:',url,error);});
 }
 const thrower=makePerson({x:0,z:0,shirt:0x0878cf}),keeper=makePerson({x:0,z:-6.45,shirt:0xd43b43,shorts:0x202c3b,keeper:true});thrower.group.scale.setScalar(.82);keeper.group.scale.setScalar(.76);
-loadPlayerGLB(thrower,'https://cdn.mint.gg/owned-artifacts/6e6644048bf22fc6a8d1ed5d3098919b162b724fb157fbae88d27dea7d66b0c6',{height:2.3,faceCamera:true,fallbackUrl:'./models/player.glb'});
-loadPlayerGLB(keeper,'https://cdn.mint.gg/owned-artifacts/1b4060c6a0587efb5194fdaf474c7af850d5d1bf084124af9474a0790cc0f8ca',{height:2.25,faceCamera:true,fallbackUrl:'./models/goalkeeper.glb'});
+loadPlayerGLB(thrower,'./models/player.glb',{height:2.3,faceCamera:true});
+loadPlayerGLB(keeper,'./models/goalkeeper.glb',{height:2.25,faceCamera:true});
 const ballGroup=new THREE.Group();const ball=new THREE.Mesh(new THREE.SphereGeometry(.22,32,24),new THREE.MeshStandardMaterial({color:0xe98b24,roughness:.48,metalness:0}));ball.castShadow=true;ball.receiveShadow=true;ballGroup.add(ball);
 const seamMat=new THREE.MeshBasicMaterial({color:0x282b30});for(let i=0;i<3;i++){const seam=new THREE.Mesh(new THREE.TorusGeometry(.221,.006,5,64),seamMat);seam.rotation.set(i*Math.PI/3,Math.PI/2,0);ballGroup.add(seam)}
 ballGroup.position.set(-.4,.98,.25);scene.add(ballGroup);
