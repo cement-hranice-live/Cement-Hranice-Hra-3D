@@ -229,11 +229,14 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   model.scale.setScalar(scale);
   model.position.y=-bounds.min.y*scale;
   if(faceCamera)model.rotation.y=Math.PI;
-  model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}}});
+  model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}}if(obj.name==='Hair')obj.visible=false;});
   person.group.add(model);
   const rig={leftArm:model.getObjectByName('Left arm pivot'),rightArm:model.getObjectByName('Right arm pivot'),leftLeg:model.getObjectByName('Left leg pivot'),rightLeg:model.getObjectByName('Right leg pivot')};
   Object.values(rig).forEach(part=>{if(part)part.userData.baseRotation=part.rotation.clone()});
   person.glbRig=rig;
+  // Starting stance for a real seven-metre handball throw / goalkeeper ready position.
+  if(person===thrower){if(rig.rightArm)rig.rightArm.rotation.set(-.12,0,-2.25);if(rig.leftArm)rig.leftArm.rotation.set(.04,0,.52);if(rig.leftLeg)rig.leftLeg.rotation.z=-.035;if(rig.rightLeg)rig.rightLeg.rotation.z=.035;}
+  else{if(rig.leftArm)rig.leftArm.rotation.set(-.08,0,-.92);if(rig.rightArm)rig.rightArm.rotation.set(-.08,0,.92);if(rig.leftLeg)rig.leftLeg.rotation.z=-.12;if(rig.rightLeg)rig.rightLeg.rotation.z=.12;}
   addHandballKit(model,{shirtColor:person===keeper?0xc92835:0x0878cf,shortColor:person===keeper?0x202c3b:0x102e4c,number:person===keeper?'1':'7',keeper:person===keeper});
 
   // Hide the procedural stand-in only after the replacement has loaded successfully.
@@ -246,24 +249,24 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   console.info('GLB player loaded:',url);
  },undefined,error=>{if(fallbackUrl){console.warn('External GLB unavailable; trying bundled model:',url,error);loadPlayerGLB(person,fallbackUrl,{height,faceCamera,fallbackUrl:null});return;}console.info('GLB model unavailable; keeping procedural player:',url,error);});
 }
-const thrower=makePerson({x:0,z:0,shirt:0x0878cf}),keeper=makePerson({x:0,z:-6.45,shirt:0xd43b43,shorts:0x202c3b,keeper:true});thrower.group.scale.setScalar(.82);keeper.group.scale.setScalar(.76);
+const thrower=makePerson({x:0,z:.12,shirt:0x0878cf}),keeper=makePerson({x:0,z:-6.45,shirt:0xd43b43,shorts:0x202c3b,keeper:true});thrower.group.scale.setScalar(.86);keeper.group.scale.setScalar(.86);
 loadPlayerGLB(thrower,'./models/player.glb',{height:2.3,faceCamera:true});
 loadPlayerGLB(keeper,'./models/goalkeeper.glb',{height:2.25,faceCamera:true});
 const ballGroup=new THREE.Group();const ball=new THREE.Mesh(new THREE.SphereGeometry(.22,32,24),new THREE.MeshStandardMaterial({color:0xe98b24,roughness:.48,metalness:0}));ball.castShadow=true;ball.receiveShadow=true;ballGroup.add(ball);
 const seamMat=new THREE.MeshBasicMaterial({color:0x282b30});for(let i=0;i<3;i++){const seam=new THREE.Mesh(new THREE.TorusGeometry(.221,.006,5,64),seamMat);seam.rotation.set(i*Math.PI/3,Math.PI/2,0);ballGroup.add(seam)}
-ballGroup.position.set(-.4,.98,.25);scene.add(ballGroup);
+ballGroup.position.set(-.08,2.12,.22);scene.add(ballGroup);
 const aimMarker=new THREE.Mesh(new THREE.RingGeometry(.19,.27,32),new THREE.MeshBasicMaterial({color:0x65d4ff,side:THREE.DoubleSide}));aimMarker.position.set(0,1.5,-6.88);scene.add(aimMarker);
 let aimingX=0,aimingY=0,power=45,shots=0,goals=0,saves=0,practice=false,phase='ready',shotTime=0,shotDuration=.5,ballStart=new THREE.Vector3(),ballTarget=new THREE.Vector3(),keeperStart=0,keeperTarget=0,keeperDive=0,keeperDiveSide=0,roundReset=0,throwNumber=0,animTime=0;
 const $=id=>document.getElementById(id),message=$('message'),aimInfo=$('aimInfo'),controls=$('controls'),touchZones=$('touchZones'),menu=$('menu'),result=$('result');
 function status(s){message.textContent=s}
 function updateStats(){$('goals').textContent=goals;$('saves').textContent=saves;$('throws').textContent=practice?shots+'/∞':shots+'/5'}
 function setAim(){aimMarker.position.set(aimingX*1.35,1+aimingY*.85,-6.88)}
-function resetThrow(){phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.height='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,0);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ballGroup.position.set(.35,1.55,.18);ballGroup.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
+function resetThrow(){phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.height='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,.12);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ballGroup.position.set(-.08,2.12,.22);if(thrower.glbRig?.rightArm)thrower.glbRig.rightArm.rotation.z=-2.25;if(thrower.glbRig?.leftArm)thrower.glbRig.leftArm.rotation.z=.52;if(keeper.glbRig?.leftArm)keeper.glbRig.leftArm.rotation.z=-.92;if(keeper.glbRig?.rightArm)keeper.glbRig.rightArm.rotation.z=.92;ballGroup.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
 function start(isPractice){practice=isPractice;shots=0;goals=0;saves=0;throwNumber=0;updateStats();menu.style.display='none';result.style.display='none';controls.style.display='flex';touchZones.style.display='flex';$('top').style.display='flex';resetThrow()}
 function endSeries(){controls.style.display='none';touchZones.style.display='none';result.style.display='flex';$('resultScore').textContent=goals+' / '+shots;$('resultTitle').textContent=goals>=4?'Výborná střelecká forma!':goals>=2?'Dobrá práce!':'Trénink dělá mistra.';$('resultText').textContent='Proměněné sedmičky: '+goals+'. Zákroky brankáře: '+saves+'. Zkus další sérii a překonej svůj výsledek.'}
 function moveAim(dx,dy){if(phase!=='ready')return;aimingX=Math.max(-1,Math.min(1,aimingX+dx));aimingY=Math.max(-.85,Math.min(.9,aimingY+dy));setAim();status('ZAMÍŘENO • '+(aimingX<-.3?'LEVÁ STRANA':aimingX>.3?'PRAVÁ STRANA':'STŘED'))}
 $('start').onclick=()=>start(false);$('practice').onclick=()=>start(true);$('again').onclick=()=>start(practice);$('home').onclick=()=>{result.style.display='none';menu.style.display='flex';$('top').style.display='flex';$('throws').textContent='0/5'};
-function shoot(){if(phase!=='ready')return;phase='flight';$('shoot').disabled=true;shots++;throwNumber++;updateStats();ballStart.set(-.4,.98,.25);ballTarget.set(aimingX*1.35,Math.max(.12,Math.min(1.92,1+aimingY*.85+(power-45)*.003)),-7.15);ballGroup.position.copy(ballStart);shotTime=0;shotDuration=.62-(power/100)*.22;const side=aimingX+(Math.random()-.5)*.24;keeperDiveSide=Math.abs(side)<.16?(Math.random()<.5?-1:1):Math.sign(side);const guess=Math.random()<.22?0:keeperDiveSide;keeperTarget=guess*.95;keeperDive=0;keeperStart=keeper.group.position.x;status('STŘELA! BRANKÁŘ REAGUJE…');aimInfo.textContent=''}
+function shoot(){if(phase!=='ready')return;phase='flight';$('shoot').disabled=true;shots++;throwNumber++;updateStats();ballStart.set(-.08,2.12,.22);ballTarget.set(aimingX*1.35,Math.max(.12,Math.min(1.92,1+aimingY*.85+(power-45)*.003)),-7.15);ballGroup.position.copy(ballStart);shotTime=0;shotDuration=.62-(power/100)*.22;const side=aimingX+(Math.random()-.5)*.24;keeperDiveSide=Math.abs(side)<.16?(Math.random()<.5?-1:1):Math.sign(side);const guess=Math.random()<.22?0:keeperDiveSide;keeperTarget=guess*.95;keeperDive=0;keeperStart=keeper.group.position.x;status('STŘELA! BRANKÁŘ REAGUJE…');aimInfo.textContent=''}
 $('shoot').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
 
 
@@ -313,8 +316,8 @@ function finishShot(){const x=ballTarget.x,y=ballTarget.y;const inGoal=Math.abs(
 function tick(dt){animTime+=dt;glbMixers.forEach(mixer=>mixer.update(dt));if(phase==='ready'){const breath=Math.sin(animTime*2)*.018;thrower.group.position.y=breath;keeper.group.position.y=Math.abs(Math.sin(animTime*2.2))*.025;keeper.group.position.x=Math.sin(animTime*.7)*.09;ballGroup.position.set(-.4,.98+Math.sin(animTime*3)*.025,.25);const sway=Math.sin(animTime*2)*.06;keeper.arms[0].rotation.z=-.55+sway;keeper.arms[1].rotation.z=.55-sway;}
 if(phase==='flight'){shotTime+=dt;const p=Math.min(1,shotTime/shotDuration);const ease=p*p*(3-2*p);ballGroup.position.lerpVectors(ballStart,ballTarget,ease);ballGroup.position.y+=Math.sin(p*Math.PI)*.24;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;keeper.arms[0].rotation.z=-.9-keeperTarget*.45;keeper.arms[1].rotation.z=.9-keeperTarget*.45;keeper.legs[0].rotation.z=.3;keeper.legs[1].rotation.z=-.3;
 const playerRig=thrower.glbRig;
-if(playerRig?.rightArm){const arm=playerRig.rightArm,base=arm.userData.baseRotation,windup=Math.min(1,p/.28),stroke=Math.max(0,Math.min(1,(p-.28)/.72));arm.rotation.set(base.x-.25*Math.sin(p*Math.PI),base.y,base.z-1.05*windup+1.45*stroke);}
-if(playerRig?.leftArm){const arm=playerRig.leftArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z-.28*p);}
+if(playerRig?.rightArm){const arm=playerRig.rightArm,windup=Math.min(1,p/.28),stroke=Math.max(0,Math.min(1,(p-.28)/.72));arm.rotation.set(-.12-.25*Math.sin(p*Math.PI),0,-2.25+.9*windup+1.55*stroke);}
+if(playerRig?.leftArm){const arm=playerRig.leftArm;arm.rotation.set(.04,0,.52-.25*p);}
 const keeperRig=keeper.glbRig;
 if(keeperRig?.leftArm){const arm=keeperRig.leftArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z-(.9+diveEase*.55));}
 if(keeperRig?.rightArm){const arm=keeperRig.rightArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z+(.9+diveEase*.55));}
@@ -322,7 +325,7 @@ if(keeperRig?.leftLeg){const leg=keeperRig.leftLeg,base=leg.userData.baseRotatio
 if(keeperRig?.rightLeg){const leg=keeperRig.rightLeg,base=leg.userData.baseRotation;leg.rotation.set(base.x,base.y,base.z+(keeperTarget>0?-.28:.18)*diveEase);}
 if(p>=1)finishShot();}
 if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){endSeries()}else{resetThrow();updateStats()}}}
-const swing=Math.sin(animTime*3)*.04;thrower.arms[0].rotation.x=swing;thrower.arms[1].rotation.x=-swing;thrower.legs[0].rotation.x=-swing;thrower.legs[1].rotation.x=swing;}
+if(phase==='ready'){if(thrower.glbRig?.rightArm)thrower.glbRig.rightArm.rotation.z=-2.25+Math.sin(animTime*1.6)*.025;if(thrower.glbRig?.leftArm)thrower.glbRig.leftArm.rotation.z=.52+Math.sin(animTime*1.6)*.02;if(keeper.glbRig?.leftArm)keeper.glbRig.leftArm.rotation.z=-.92+Math.sin(animTime*2)*.035;if(keeper.glbRig?.rightArm)keeper.glbRig.rightArm.rotation.z=.92-Math.sin(animTime*2)*.035;}}
 $('top').style.display='flex';
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-(loop.last||now))/1000);loop.last=now;tick(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
 addEventListener('resize',()=>{fitCamera();renderer.setSize(innerWidth,innerHeight)});window.__gameReady=true;
