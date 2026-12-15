@@ -39,6 +39,6 @@
   "rig": "game",
   "faceBones": true,
   "restPose": "A",
-  "animations": true,
+  "animations": false,
   "weapon": "none"
 }
