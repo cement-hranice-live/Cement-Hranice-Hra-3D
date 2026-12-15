@@ -1,0 +1,44 @@
+{
+  "name": "Cement-thrower",
+  "seed": 17,
+  "gender": 1,
+  "age": 0.5,
+  "muscle": 0.72,
+  "weight": 0.48,
+  "height": 0.53,
+  "proportions": 0.82,
+  "african": 0.08,
+  "asian": 0.08,
+  "caucasian": 0.84,
+  "skin": "auto",
+  "eyes": "brownlight",
+  "eyebrows": "eyebrow001",
+  "hair": "short02",
+  "hairColor": "#241a14",
+  "facialHair": "none",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "cargo_shorts",
+  "underwear": true,
+  "shoes": "shoes01",
+  "hat": "none",
+  "outfitTint": "#ffffff",
+  "garmentStyles": {
+    "uniform_shirt": {
+      "pattern": "solid",
+      "color": "#0878cf",
+      "color2": "#ffffff"
+    },
+    "cargo_shorts": {
+      "pattern": "solid",
+      "color": "#102e4c",
+      "color2": "#ffffff"
+    }
+  },
+  "detail": "high",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "A",
+  "animations": true,
+  "weapon": "none"
+}
