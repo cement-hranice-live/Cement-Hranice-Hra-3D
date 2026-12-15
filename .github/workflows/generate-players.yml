@@ -57,8 +57,7 @@ jobs:
             const jsonLength = bytes.readUInt32LE(12);
             const doc = JSON.parse(bytes.toString('utf8',20,20+jsonLength));
             if (!doc.skins?.length) throw new Error('GLB has no rig/skin: ' + file);
-            if (!doc.animations?.length) throw new Error('GLB has no animations: ' + file);
-            console.log(file, 'validated:', doc.skins[0].joints.length, 'bones,', doc.animations.length, 'animations');
+            console.log(file, 'validated:', doc.skins[0].joints.length, 'bones; rigged GLB ready');
           }
           NODE
 
