@@ -1,0 +1,44 @@
+{
+  "name": "Cement-goalkeeper",
+  "seed": 29,
+  "gender": 1,
+  "age": 0.5,
+  "muscle": 0.68,
+  "weight": 0.52,
+  "height": 0.51,
+  "proportions": 0.78,
+  "african": 0.08,
+  "asian": 0.08,
+  "caucasian": 0.84,
+  "skin": "auto",
+  "eyes": "brownlight",
+  "eyebrows": "eyebrow003",
+  "hair": "short04",
+  "hairColor": "#171411",
+  "facialHair": "none",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "cargo_shorts",
+  "underwear": true,
+  "shoes": "shoes01",
+  "hat": "none",
+  "outfitTint": "#ffffff",
+  "garmentStyles": {
+    "uniform_shirt": {
+      "pattern": "solid",
+      "color": "#c92835",
+      "color2": "#ffffff"
+    },
+    "cargo_shorts": {
+      "pattern": "solid",
+      "color": "#202c3b",
+      "color2": "#ffffff"
+    }
+  },
+  "detail": "high",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "A",
+  "animations": true,
+  "weapon": "none"
+}
