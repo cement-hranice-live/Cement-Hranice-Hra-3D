@@ -1,4 +1,5 @@
 name: Generate realistic handball players
+# Regenerates only the two unarmed sports characters used by the handball game.
 
 on:
   push:
