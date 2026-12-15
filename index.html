@@ -175,7 +175,7 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true}={}){
   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}}});
   person.group.add(model);
   // Hide the procedural stand-in only after the replacement has loaded successfully.
-  person.group.children.forEach(child=>{if(child!==model&&child.isMesh)child.visible=false;});
+  person.group.children.forEach(child=>{if(child!==model)child.visible=false;});
   if(gltf.animations&&gltf.animations.length){
    const mixer=new THREE.AnimationMixer(model);
    mixer.clipAction(gltf.animations[0]).play();
