@@ -1,5 +1,5 @@
 name: Generate realistic handball players
-# Regenerates only the two unarmed sports characters used by the handball game.
+# Regenerates only the two sports characters used by the handball game.
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
           npm run setup-assets
 
       - name: Generate realistic rigged player
-        working-directory: /tmp/ara3d
+        working-directory: generator
         run: |
           npm run export -- --params "$GITHUB_WORKSPACE/models/player.params.json" --formats glb --detail high --out "$GITHUB_WORKSPACE/out/player"
           npm run export -- --params "$GITHUB_WORKSPACE/models/goalkeeper.params.json" --formats glb --detail high --out "$GITHUB_WORKSPACE/out/goalkeeper"
