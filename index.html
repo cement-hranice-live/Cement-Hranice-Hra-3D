@@ -156,7 +156,7 @@ function makePerson({x=0,z=0,shirt=0x0878cf,shorts=0x102e4c,keeper=false}={}){
   legs.push(leg);
  }
  g.position.set(x,0,z);scene.add(g);
- return {group:g,arms,forearms,legs,homeX:x,homeZ:z};
+ return {group:g,arms,forearms,legs,glbRig:null,homeX:x,homeZ:z};
 }
 // GLB model support. When a model file is not present, the detailed procedural player remains visible.
 const gltfLoader=new GLTFLoader();
@@ -174,6 +174,9 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true}={}){
   if(faceCamera)model.rotation.y=Math.PI;
   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}}});
   person.group.add(model);
+  const rig={leftArm:model.getObjectByName('Left arm pivot'),rightArm:model.getObjectByName('Right arm pivot'),leftLeg:model.getObjectByName('Left leg pivot'),rightLeg:model.getObjectByName('Right leg pivot')};
+  Object.values(rig).forEach(part=>{if(part)part.userData.baseRotation=part.rotation.clone()});
+  person.glbRig=rig;
   // Hide the procedural stand-in only after the replacement has loaded successfully.
   person.group.children.forEach(child=>{if(child!==model)child.visible=false;});
   if(gltf.animations&&gltf.animations.length){
@@ -249,7 +252,16 @@ addEventListener('keydown',e=>{
 });
 function finishShot(){const x=ballTarget.x,y=ballTarget.y;const inGoal=Math.abs(x)<1.43&&y>.08&&y<1.92;const keeperX=keeper.group.position.x;const keeperReach=Math.abs(x-keeperX)<.78&&y<2.5;if(inGoal&&keeperReach){saves++;status('ZÁKROK BRANKÁŘE!');}else if(inGoal){goals++;status('GÓÓÓL! KRÁSNĚ UMÍSTĚNÁ SEDMIČKA!');}else{status('VEDLE NEBO NAD BRANKU!');}updateStats();phase='result';roundReset=1.25}
 function tick(dt){animTime+=dt;glbMixers.forEach(mixer=>mixer.update(dt));if(phase==='ready'){const breath=Math.sin(animTime*2)*.018;thrower.group.position.y=breath;keeper.group.position.y=Math.abs(Math.sin(animTime*2.2))*.025;keeper.group.position.x=Math.sin(animTime*.7)*.09;ballGroup.position.set(.35,1.55+Math.sin(animTime*3)*.025,.18);const sway=Math.sin(animTime*2)*.06;keeper.arms[0].rotation.z=-.55+sway;keeper.arms[1].rotation.z=.55-sway;}
-if(phase==='flight'){shotTime+=dt;const p=Math.min(1,shotTime/shotDuration);const ease=p*p*(3-2*p);ballGroup.position.lerpVectors(ballStart,ballTarget,ease);ballGroup.position.y+=Math.sin(p*Math.PI)*.24;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;keeper.arms[0].rotation.z=-.9-keeperTarget*.45;keeper.arms[1].rotation.z=.9-keeperTarget*.45;keeper.legs[0].rotation.z=.3;keeper.legs[1].rotation.z=-.3;if(p>=1)finishShot();}
+if(phase==='flight'){shotTime+=dt;const p=Math.min(1,shotTime/shotDuration);const ease=p*p*(3-2*p);ballGroup.position.lerpVectors(ballStart,ballTarget,ease);ballGroup.position.y+=Math.sin(p*Math.PI)*.24;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;keeper.arms[0].rotation.z=-.9-keeperTarget*.45;keeper.arms[1].rotation.z=.9-keeperTarget*.45;keeper.legs[0].rotation.z=.3;keeper.legs[1].rotation.z=-.3;
+const playerRig=thrower.glbRig;
+if(playerRig?.rightArm){const arm=playerRig.rightArm,base=arm.userData.baseRotation,windup=Math.min(1,p/.28),stroke=Math.max(0,Math.min(1,(p-.28)/.72));arm.rotation.set(base.x-.25*Math.sin(p*Math.PI),base.y,base.z-1.05*windup+1.45*stroke);}
+if(playerRig?.leftArm){const arm=playerRig.leftArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z-.28*p);}
+const keeperRig=keeper.glbRig;
+if(keeperRig?.leftArm){const arm=keeperRig.leftArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z-(.9+diveEase*.55));}
+if(keeperRig?.rightArm){const arm=keeperRig.rightArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z+(.9+diveEase*.55));}
+if(keeperRig?.leftLeg){const leg=keeperRig.leftLeg,base=leg.userData.baseRotation;leg.rotation.set(base.x,base.y,base.z+(keeperTarget<0?-.28:.18)*diveEase);}
+if(keeperRig?.rightLeg){const leg=keeperRig.rightLeg,base=leg.userData.baseRotation;leg.rotation.set(base.x,base.y,base.z+(keeperTarget>0?-.28:.18)*diveEase);}
+if(p>=1)finishShot();}
 if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){endSeries()}else{resetThrow();updateStats()}}}
 const swing=Math.sin(animTime*3)*.04;thrower.arms[0].rotation.x=swing;thrower.arms[1].rotation.x=-swing;thrower.legs[0].rotation.x=-swing;thrower.legs[1].rotation.x=swing;}
 $('top').style.display='flex';
