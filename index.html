@@ -73,7 +73,7 @@ h1{font-size:clamp(29px,8vw,43px);line-height:1;margin:0 0 8px;letter-spacing:1p
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const host=document.getElementById('game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc7e8);scene.fog=new THREE.Fog(0x9bc7e8,28,65);
-const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);const cameraTarget=new THREE.Vector3(0,1.25,-6.8);function fitCamera(){const landscape=innerWidth>innerHeight;camera.aspect=innerWidth/innerHeight;camera.fov=landscape?48:53;camera.position.set(1.15,landscape?2.9:3.25,landscape?5.2:5.8);camera.lookAt(cameraTarget);camera.updateProjectionMatrix()}fitCamera();
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);const cameraTarget=new THREE.Vector3(0,1.25,-6.8);function fitCamera(){const landscape=innerWidth>innerHeight;camera.aspect=innerWidth/innerHeight;camera.fov=landscape?48:53;camera.position.set(.65,landscape?2.65:2.85,landscape?4.7:4.9);camera.lookAt(cameraTarget);camera.updateProjectionMatrix()}fitCamera();
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe9f6ff,0x405b75,1.75));const key=new THREE.DirectionalLight(0xfff1df,2.7);key.position.set(-7,15,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;scene.add(key);
 const playerFill=new THREE.DirectionalLight(0xc8e5ff,1.15);playerFill.position.set(6,7,5);scene.add(playerFill);const playerRim=new THREE.DirectionalLight(0xffffff,1.35);playerRim.position.set(0,7,-10);scene.add(playerRim);
@@ -223,11 +223,15 @@ function setModelReadyPose(person){
   if(r.rightForeArm)r.rightForeArm.rotation.set(-.95,0,0);
   if(r.leftArm)r.leftArm.rotation.set(-.12,0,.18);
   if(r.leftForeArm)r.leftForeArm.rotation.set(-.35,0,0);
+  if(r.spine)r.spine.rotation.set(0,.035,0);
  }else{
   if(r.leftArm)r.leftArm.rotation.set(-.12,0,.72);
   if(r.rightArm)r.rightArm.rotation.set(-.12,0,-.72);
   if(r.leftForeArm)r.leftForeArm.rotation.set(-.55,0,0);
   if(r.rightForeArm)r.rightForeArm.rotation.set(-.55,0,0);
+  if(r.leftLeg)r.leftLeg.rotation.set(0,0,.06);
+  if(r.rightLeg)r.rightLeg.rotation.set(0,0,-.06);
+  if(r.spine)r.spine.rotation.set(0,0,0);
  }
 }
 // GLB model support. When a model file is not present, the detailed procedural player remains visible.
@@ -253,7 +257,11 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
    leftForeArm:model.getObjectByName('LeftForeArm'),
    rightForeArm:model.getObjectByName('RightForeArm'),
    leftLeg:model.getObjectByName('LeftUpLeg'),
-   rightLeg:model.getObjectByName('RightUpLeg')
+   rightLeg:model.getObjectByName('RightUpLeg'),
+   leftLowerLeg:model.getObjectByName('LeftLeg'),
+   rightLowerLeg:model.getObjectByName('RightLeg'),
+   spine:model.getObjectByName('Spine')||model.getObjectByName('Spine1'),
+   head:model.getObjectByName('Head')
   };
   setModelReadyPose(person);
 
@@ -326,14 +334,19 @@ addEventListener('keydown',e=>{
  if(e.code==='Space'||e.key==='Enter'){e.preventDefault();shoot();}
 });
 function finishShot(){const x=ballTarget.x,y=ballTarget.y;const inGoal=Math.abs(x)<1.43&&y>.08&&y<1.92;const keeperX=keeper.group.position.x;const keeperReach=Math.abs(x-keeperX)<.78&&y<2.5;if(inGoal&&keeperReach){saves++;status('ZÁKROK BRANKÁŘE!');}else if(inGoal){goals++;status('GÓÓÓL! KRÁSNĚ UMÍSTĚNÁ SEDMIČKA!');}else{status('VEDLE NEBO NAD BRANKU!');}updateStats();phase='result';roundReset=1.25}
-function tick(dt){animTime+=dt;glbMixers.forEach(mixer=>mixer.update(dt));if(phase==='ready'){const breath=Math.sin(animTime*2)*.018;thrower.group.position.y=breath;keeper.group.position.y=Math.abs(Math.sin(animTime*2.2))*.025;keeper.group.position.x=Math.sin(animTime*.7)*.09;ballGroup.position.set(-.4,.98+Math.sin(animTime*3)*.025,.25);const sway=Math.sin(animTime*2)*.06;keeper.arms[0].rotation.z=-.55+sway;keeper.arms[1].rotation.z=.55-sway;}
+function tick(dt){animTime+=dt;glbMixers.forEach(mixer=>mixer.update(dt));if(phase==='ready'){const breath=Math.sin(animTime*2)*.018;thrower.group.position.y=breath;keeper.group.position.y=Math.abs(Math.sin(animTime*2.2))*.025;keeper.group.position.x=Math.sin(animTime*.7)*.09;ballGroup.position.set(-.4,.98+Math.sin(animTime*3)*.025,.25);const sway=Math.sin(animTime*2)*.06;keeper.arms[0].rotation.z=-.55+sway;keeper.arms[1].rotation.z=.55-sway;const kr=keeper.glbRig;if(kr){if(kr.leftArm)kr.leftArm.rotation.z=.72+sway*.22;if(kr.rightArm)kr.rightArm.rotation.z=-.72-sway*.22;if(kr.leftForeArm)kr.leftForeArm.rotation.x=-.55+Math.sin(animTime*1.7)*.035;if(kr.rightForeArm)kr.rightForeArm.rotation.x=-.55-Math.sin(animTime*1.7)*.035;}const tr=thrower.glbRig;if(tr?.spine)tr.spine.rotation.x=Math.sin(animTime*2)*.012;}
 if(phase==='flight'){shotTime+=dt;const p=Math.min(1,shotTime/shotDuration);const ease=p*p*(3-2*p);ballGroup.position.lerpVectors(ballStart,ballTarget,ease);ballGroup.position.y+=Math.sin(p*Math.PI)*.24;
 const playerRig=thrower.glbRig;
 if(playerRig?.rightArm){const windup=Math.min(1,p/.28),stroke=Math.max(0,Math.min(1,(p-.28)/.72));playerRig.rightArm.rotation.set(-.18-.55*windup+.95*stroke,0,-1.02-.25*windup+1.25*stroke);}
 if(playerRig?.rightForeArm){const stroke=Math.max(0,Math.min(1,(p-.28)/.72));playerRig.rightForeArm.rotation.x=-.95+.75*stroke;}
 const keeperModelRig=keeper.glbRig;
-if(keeperModelRig?.leftArm)keeperModelRig.leftArm.rotation.z=.72+keeperDive*.28;
-if(keeperModelRig?.rightArm)keeperModelRig.rightArm.rotation.z=-.72-keeperDive*.28;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;keeper.arms[0].rotation.z=-.9-keeperTarget*.45;keeper.arms[1].rotation.z=.9-keeperTarget*.45;keeper.legs[0].rotation.z=.3;keeper.legs[1].rotation.z=-.3;
+if(keeperModelRig?.leftArm)keeperModelRig.leftArm.rotation.z=.72+keeperDive*.42;
+if(keeperModelRig?.rightArm)keeperModelRig.rightArm.rotation.z=-.72-keeperDive*.42;
+if(keeperModelRig?.leftForeArm)keeperModelRig.leftForeArm.rotation.x=-.55-keeperDive*.32;
+if(keeperModelRig?.rightForeArm)keeperModelRig.rightForeArm.rotation.x=-.55-keeperDive*.32;
+if(keeperModelRig?.leftLeg)keeperModelRig.leftLeg.rotation.z=.06+keeperDive*.42;
+if(keeperModelRig?.rightLeg)keeperModelRig.rightLeg.rotation.z=-.06-keeperDive*.42;
+if(keeperModelRig?.spine)keeperModelRig.spine.rotation.z=-keeperTarget*keeperDive*.22;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;keeper.arms[0].rotation.z=-.9-keeperTarget*.45;keeper.arms[1].rotation.z=.9-keeperTarget*.45;keeper.legs[0].rotation.z=.3;keeper.legs[1].rotation.z=-.3;
 
 if(p>=1)finishShot();}
 if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){endSeries()}else{resetThrow();updateStats()}}}
