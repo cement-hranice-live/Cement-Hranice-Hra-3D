@@ -274,7 +274,7 @@ const $=id=>document.getElementById(id),message=$('message'),aimInfo=$('aimInfo'
 function status(s){message.textContent=s}
 function updateStats(){$('goals').textContent=goals;$('saves').textContent=saves;$('throws').textContent=practice?shots+'/∞':shots+'/5'}
 function setAim(){aimMarker.position.set(aimingX*1.35,1+aimingY*.85,-6.88)}
-function resetThrow(){setModelReadyPose(thrower);setModelReadyPose(keeper);phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.height='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,.12);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ballGroup.position.set(-.08,2.12,.22);if(thrower.glbRig?.rightArm)thrower.glbRig.rightArm.rotation.z=-2.25;if(thrower.glbRig?.leftArm)thrower.glbRig.leftArm.rotation.z=.52;if(keeper.glbRig?.leftArm)keeper.glbRig.leftArm.rotation.z=-.92;if(keeper.glbRig?.rightArm)keeper.glbRig.rightArm.rotation.z=.92;ballGroup.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
+function resetThrow(){setModelReadyPose(thrower);setModelReadyPose(keeper);phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.height='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,.12);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ballGroup.position.set(-.08,2.12,.22);ballGroup.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
 function start(isPractice){practice=isPractice;shots=0;goals=0;saves=0;throwNumber=0;updateStats();menu.style.display='none';result.style.display='none';controls.style.display='flex';touchZones.style.display='flex';$('top').style.display='flex';resetThrow()}
 function endSeries(){controls.style.display='none';touchZones.style.display='none';result.style.display='flex';$('resultScore').textContent=goals+' / '+shots;$('resultTitle').textContent=goals>=4?'Výborná střelecká forma!':goals>=2?'Dobrá práce!':'Trénink dělá mistra.';$('resultText').textContent='Proměněné sedmičky: '+goals+'. Zákroky brankáře: '+saves+'. Zkus další sérii a překonej svůj výsledek.'}
 function moveAim(dx,dy){if(phase!=='ready')return;aimingX=Math.max(-1,Math.min(1,aimingX+dx));aimingY=Math.max(-.85,Math.min(.9,aimingY+dy));setAim();status('ZAMÍŘENO • '+(aimingX<-.3?'LEVÁ STRANA':aimingX>.3?'PRAVÁ STRANA':'STŘED'))}
@@ -334,17 +334,10 @@ if(playerRig?.rightForeArm){const stroke=Math.max(0,Math.min(1,(p-.28)/.72));pla
 const keeperModelRig=keeper.glbRig;
 if(keeperModelRig?.leftArm)keeperModelRig.leftArm.rotation.z=.72+keeperDive*.28;
 if(keeperModelRig?.rightArm)keeperModelRig.rightArm.rotation.z=-.72-keeperDive*.28;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;keeper.arms[0].rotation.z=-.9-keeperTarget*.45;keeper.arms[1].rotation.z=.9-keeperTarget*.45;keeper.legs[0].rotation.z=.3;keeper.legs[1].rotation.z=-.3;
-const playerRig=thrower.glbRig;
-if(playerRig?.rightArm){const arm=playerRig.rightArm,windup=Math.min(1,p/.28),stroke=Math.max(0,Math.min(1,(p-.28)/.72));arm.rotation.set(-.12-.25*Math.sin(p*Math.PI),0,-2.25+.9*windup+1.55*stroke);}
-if(playerRig?.leftArm){const arm=playerRig.leftArm;arm.rotation.set(.04,0,.52-.25*p);}
-const keeperRig=keeper.glbRig;
-if(keeperRig?.leftArm){const arm=keeperRig.leftArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z-(.9+diveEase*.55));}
-if(keeperRig?.rightArm){const arm=keeperRig.rightArm,base=arm.userData.baseRotation;arm.rotation.set(base.x,base.y,base.z+(.9+diveEase*.55));}
-if(keeperRig?.leftLeg){const leg=keeperRig.leftLeg,base=leg.userData.baseRotation;leg.rotation.set(base.x,base.y,base.z+(keeperTarget<0?-.28:.18)*diveEase);}
-if(keeperRig?.rightLeg){const leg=keeperRig.rightLeg,base=leg.userData.baseRotation;leg.rotation.set(base.x,base.y,base.z+(keeperTarget>0?-.28:.18)*diveEase);}
+
 if(p>=1)finishShot();}
 if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){endSeries()}else{resetThrow();updateStats()}}}
-if(phase==='ready'){if(thrower.glbRig?.rightArm)thrower.glbRig.rightArm.rotation.z=-2.25+Math.sin(animTime*1.6)*.025;if(thrower.glbRig?.leftArm)thrower.glbRig.leftArm.rotation.z=.52+Math.sin(animTime*1.6)*.02;if(keeper.glbRig?.leftArm)keeper.glbRig.leftArm.rotation.z=-.92+Math.sin(animTime*2)*.035;if(keeper.glbRig?.rightArm)keeper.glbRig.rightArm.rotation.z=.92-Math.sin(animTime*2)*.035;}}
+}
 $('top').style.display='flex';
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-(loop.last||now))/1000);loop.last=now;tick(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
 addEventListener('resize',()=>{fitCamera();renderer.setSize(innerWidth,innerHeight)});window.__gameReady=true;
