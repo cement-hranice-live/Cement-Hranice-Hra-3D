@@ -1,0 +1,83 @@
+name: Generate realistic handball players
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-players.yml"
+      - "models/*.params.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: /tmp/ara3d/package-lock.json
+
+      - name: Checkout open-source human generator
+        uses: actions/checkout@v4
+        with:
+          repository: TuriaArt/3d-gen-TU
+          ref: main
+          path: /tmp/ara3d
+
+      - name: Install generator
+        working-directory: /tmp/ara3d
+        run: |
+          npm ci
+          npm run setup-assets
+
+      - name: Generate realistic rigged player
+        working-directory: /tmp/ara3d
+        run: |
+          npm run export -- --params "$GITHUB_WORKSPACE/models/player.params.json" --formats glb --detail high --out "$GITHUB_WORKSPACE/out/player"
+          npm run export -- --params "$GITHUB_WORKSPACE/models/goalkeeper.params.json" --formats glb --detail high --out "$GITHUB_WORKSPACE/out/goalkeeper"
+
+      - name: Validate GLB files
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          for (const dir of ['out/player','out/goalkeeper']) {
+            const file = fs.readdirSync(dir).find(x => x.endsWith('.glb'));
+            if (!file) throw new Error('No GLB generated in ' + dir);
+            const bytes = fs.readFileSync(path.join(dir,file));
+            if (bytes.toString('ascii',0,4) !== 'glTF') throw new Error('Invalid GLB: ' + file);
+            const jsonLength = bytes.readUInt32LE(12);
+            const doc = JSON.parse(bytes.toString('utf8',20,20+jsonLength));
+            if (!doc.skins?.length) throw new Error('GLB has no rig/skin: ' + file);
+            if (!doc.animations?.length) throw new Error('GLB has no animations: ' + file);
+            console.log(file, 'validated:', doc.skins[0].joints.length, 'bones,', doc.animations.length, 'animations');
+          }
+          NODE
+
+      - name: Install generated models
+        run: |
+          mkdir -p models
+          cp out/player/*.glb models/player.glb
+          cp out/goalkeeper/*.glb models/goalkeeper.glb
+
+      - name: Commit generated GLB models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/player.glb models/goalkeeper.glb
+          if git diff --cached --quiet; then
+            echo "Generated models are unchanged."
+          else
+            git commit -m "Add realistic rigged handball player models"
+            git push
+          fi
