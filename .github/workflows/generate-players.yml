@@ -25,17 +25,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: /tmp/ara3d/package-lock.json
+          cache-dependency-path: generator/package-lock.json
 
       - name: Checkout open-source human generator
         uses: actions/checkout@v4
         with:
           repository: TuriaArt/3d-gen-TU
           ref: main
-          path: /tmp/ara3d
+          path: generator
 
       - name: Install generator
-        working-directory: /tmp/ara3d
+        working-directory: generator
         run: |
           npm ci
           npm run setup-assets
