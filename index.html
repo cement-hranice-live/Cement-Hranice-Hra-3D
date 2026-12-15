@@ -176,7 +176,15 @@ function makePerson({x=0,z=0,shirt=0x0878cf,shorts=0x102e4c,keeper=false}={}){
 // Match kit overlay for the realistic textured GLB athletes.
 function addHandballKit(model,{shirtColor=0x0878cf,shortColor=0x102e4c,number='7',keeper=false}={}){
  const kit=new THREE.Group();kit.rotation.y=Math.PI;model.add(kit);
- const jersey=new THREE.MeshPhysicalMaterial({color:shirtColor,roughness:.72,clearcoat:.12,clearcoatRoughness:.8});
+ const fabric=document.createElement('canvas');fabric.width=512;fabric.height=512;
+ const fx=fabric.getContext('2d');const base=new THREE.Color(shirtColor);const hex='#'+base.getHexString();
+ const grad=fx.createLinearGradient(0,0,512,512);grad.addColorStop(0,hex);grad.addColorStop(.48,'#'+base.clone().multiplyScalar(.78).getHexString());grad.addColorStop(1,'#'+base.clone().multiplyScalar(1.12).getHexString());
+ fx.fillStyle=grad;fx.fillRect(0,0,512,512);
+ for(let y=0;y<512;y+=5){fx.fillStyle=y%10===0?'rgba(255,255,255,.055)':'rgba(0,0,0,.035)';fx.fillRect(0,y,512,1)}
+ for(let i=0;i<18;i++){fx.strokeStyle='rgba(255,255,255,.10)';fx.lineWidth=2;fx.beginPath();fx.moveTo(i*31,0);fx.lineTo(i*31+95,512);fx.stroke()}
+ fx.strokeStyle='rgba(255,255,255,.30)';fx.lineWidth=5;fx.strokeRect(9,9,494,494);
+ const fabricTexture=new THREE.CanvasTexture(fabric);fabricTexture.colorSpace=THREE.SRGBColorSpace;fabricTexture.wrapS=fabricTexture.wrapT=THREE.RepeatWrapping;
+ const jersey=new THREE.MeshPhysicalMaterial({color:0xffffff,map:fabricTexture,roughness:.86,clearcoat:.06,clearcoatRoughness:.9});
  const shortsMat=new THREE.MeshStandardMaterial({color:shortColor,roughness:.78});
  const trimMat=new THREE.MeshStandardMaterial({color:0xe8f5ff,roughness:.55});
  const add=(geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;kit.add(mesh);return mesh;};
@@ -210,6 +218,43 @@ function addHandballKit(model,{shirtColor=0x0878cf,shortColor=0x102e4c,number='7
 // GLB model support. When a model file is not present, the detailed procedural player remains visible.
 const gltfLoader=new GLTFLoader();
 const glbMixers=[];
+function addPlayerRealism(model,{keeper=false,shirtColor=0x0878cf}={}){
+ const face=new THREE.Group();face.rotation.y=Math.PI;model.add(face);
+ const skin=new THREE.MeshPhysicalMaterial({color:0xc58a68,roughness:.62,clearcoat:.08});
+ const skinShade=new THREE.MeshStandardMaterial({color:0x8e5846,roughness:.78});
+ const hair=new THREE.MeshStandardMaterial({color:0x211d1b,roughness:.88});
+ const white=new THREE.MeshStandardMaterial({color:0xf7f5ef,roughness:.34});
+ const iris=new THREE.MeshStandardMaterial({color:0x49352b,roughness:.3});
+ const black=new THREE.MeshStandardMaterial({color:0x171719,roughness:.28});
+ const make=(geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;face.add(m);return m;};
+ // Layered facial features: eye whites, irises, brows and a subtle mouth line.
+ for(const side of [-1,1]){
+  make(new THREE.SphereGeometry(.027,16,12),white,side*.075,2.17,-.193,.9,.72,.42);
+  make(new THREE.SphereGeometry(.012,12,10),iris,side*.075,2.17,-.207,1,1,.6);
+  make(new THREE.SphereGeometry(.0065,10,8),black,side*.075,2.17,-.213,1,1,.55);
+  const brow=make(new THREE.CapsuleGeometry(.012,.065,4,8),hair,side*.075,2.218,-.192,.72,1,.55);brow.rotation.z=side*.16;
+  const ear=make(new THREE.SphereGeometry(.024,12,10),skin,side*.207,2.13,-.005,.7,1.35,.8);
+  make(new THREE.SphereGeometry(.010,10,8),skinShade,side*.211,2.13,-.025,.7,1,.55);
+ }
+ make(new THREE.CapsuleGeometry(.009,.065,4,8),skinShade,0,2.045,-.192,.7,.7,.5);
+ make(new THREE.CapsuleGeometry(.006,.045,4,8),skinShade,0,2.025,-.191,1,.65,.5).rotation.z=Math.PI/2;
+ // Hair crest and short side locks add a more natural silhouette.
+ make(new THREE.SphereGeometry(.145,20,14),hair,0,2.30,.015,1.18,.52,.9);
+ for(let i=0;i<7;i++){
+  const lock=make(new THREE.CapsuleGeometry(.018,.12,4,8),hair,-.105+i*.035,2.345,.015,.72,1.1,.8);
+  lock.rotation.z=-.42+i*.12;
+ }
+ // Light athletic wrist tape and shoe lace highlights.
+ const tape=new THREE.MeshStandardMaterial({color:keeper?0xf0f0ec:0xe8f5ff,roughness:.72});
+ for(const side of [-1,1]){
+  const band=new THREE.Mesh(new THREE.TorusGeometry(.078,.012,6,20),tape);band.position.set(side*.4,1.18,0);band.rotation.x=Math.PI/2;model.add(band);
+ }
+ // Chest fabric seam lines are kept subtle so the shirt still reads as cloth.
+ const seamMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.32,roughness:.9});
+ for(const side of [-1,1]){
+  const seam=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.48,6),seamMat);seam.position.set(side*.27,1.31,0);model.add(seam);
+ }
+}
 function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}={}){
  gltfLoader.load(url,gltf=>{
   const model=gltf.scene;
@@ -227,6 +272,8 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   Object.values(rig).forEach(part=>{if(part)part.userData.baseRotation=part.rotation.clone()});
   person.glbRig=rig;
   addHandballKit(model,{shirtColor:person===keeper?0xc92835:0x0878cf,shortColor:person===keeper?0x202c3b:0x102e4c,number:person===keeper?'1':'7',keeper:person===keeper});
+  addPlayerRealism(model,{keeper:person===keeper,shirtColor:person===keeper?0xc92835:0x0878cf});
+
   // Hide the procedural stand-in only after the replacement has loaded successfully.
   person.group.children.forEach(child=>{if(child!==model)child.visible=false;});
   if(gltf.animations&&gltf.animations.length){
