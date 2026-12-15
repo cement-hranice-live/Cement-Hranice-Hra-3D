@@ -57,6 +57,18 @@ h1{font-size:clamp(29px,8vw,43px);line-height:1;margin:0 0 8px;letter-spacing:1p
 <div id="touchZones" style="display:none"><div id="aimZone" class="touchZone leftZone"><span class="zoneTitle">ZAMĚŘENÍ HODU</span><div class="aimPad"><div class="padCross"><span class="up">▲</span><span class="left">◀</span><span class="right">▶</span><span class="down">▼</span></div><div id="aimDot"></div></div><span class="zoneHelp">TAHNI A ZAMIŘ</span></div><div id="powerZone" class="touchZone rightZone"><span class="zoneTitle">SÍLA STŘELY</span><div class="powerPanel"><div class="powerTicks"><span>MAX</span><span>75</span><span>50</span><span>25</span><span>MIN</span></div><div id="powerMeter"><i id="powerFill"></i></div><div id="powerValue">45 %</div></div><span class="zoneHelp">VYTÁHNI NAHORU A PUSŤ</span></div></div><div id="controls" style="display:none"><button id="shoot" class="action">HODIT<br>NA BRANKU</button></div>
 <div id="menu" class="panel"><div class="card"><h1>SEDMIČKY<br><em>CEMENT HRANICE</em></h1><p class="sub">Otestuj přesnost, sílu a cit pro házenkářskou sedmičku. Překonej brankáře v pěti pokusech.</p><button class="menuBtn" id="start">ZAČÍT HÁZET</button><button class="menuBtn alt" id="practice">TRÉNINK BEZ LIMITU</button><p class="note">Ovládání: levou polovinou nastav směr hodu. Na pravé polovině táhni nahoru pro zvýšení síly a pusť pro vystřelení.</p></div></div>
 <div id="result" class="panel"><div class="card"><h1>KONEC SÉRIE</h1><div id="resultScore">0 / 5</div><h2 id="resultTitle">Dobrá práce!</h2><p class="sub" id="resultText"></p><button class="menuBtn" id="again">HRÁT ZNOVU</button><button class="menuBtn alt" id="home">HLAVNÍ MENU</button></div></div>
+<div id="startupError" style="display:none;position:fixed;z-index:9999;inset:0;background:#06172df2;color:white;padding:24px;align-items:center;justify-content:center;text-align:center;font:16px Arial"><div style="max-width:520px;background:#123e6b;border:1px solid #8bcaff;border-radius:18px;padding:24px"><h2 style="margin-top:0">Hru se nepodařilo spustit</h2><p id="startupErrorText">Zjišťuji příčinu…</p><p style="font-size:13px;color:#c5def3">Pošli mi prosím přesné znění této zprávy.</p><button onclick="location.reload()" style="padding:12px 20px;border:0;border-radius:10px;font-weight:bold">ZKUSIT ZNOVU</button></div></div>
+<script>
+(function(){
+ let lastError='Herní skript se nespustil nebo nedokončil inicializaci.';
+ const panel=()=>document.getElementById('startupError');
+ function show(msg){const p=panel();if(!p)return;document.getElementById('startupErrorText').textContent=String(msg||lastError).slice(0,700);p.style.display='flex';}
+ window.addEventListener('error',e=>{lastError=(e.message||'JavaScript chyba')+(e.filename?' ('+e.filename.split('/').pop()+')':'')+(e.lineno?':'+e.lineno:'');});
+ window.addEventListener('unhandledrejection',e=>{lastError='Chyba při načítání modulu: '+(e.reason?.message||String(e.reason));});
+ document.addEventListener('click',e=>{if(e.target&&['start','practice'].includes(e.target.id)){setTimeout(()=>{if(!window.__gameReady)show(lastError);},500);}});
+ setTimeout(()=>{if(!window.__gameReady)lastError='Herní modul se nespustil. Zkontrolujeme načítání Three.js a WebGL.';},2500);
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
@@ -269,5 +281,5 @@ if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){en
 const swing=Math.sin(animTime*3)*.04;thrower.arms[0].rotation.x=swing;thrower.arms[1].rotation.x=-swing;thrower.legs[0].rotation.x=-swing;thrower.legs[1].rotation.x=swing;}
 $('top').style.display='flex';
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-(loop.last||now))/1000);loop.last=now;tick(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
-addEventListener('resize',()=>{fitCamera();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{fitCamera();renderer.setSize(innerWidth,innerHeight)});window.__gameReady=true;
 </script></body></html>
