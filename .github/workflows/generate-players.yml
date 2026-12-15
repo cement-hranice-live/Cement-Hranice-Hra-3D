@@ -7,6 +7,10 @@ on:
       - "models/*.params.json"
   workflow_dispatch:
 
+concurrency:
+  group: handball-player-generation
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
