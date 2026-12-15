@@ -232,27 +232,29 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   if(faceCamera)model.rotation.y=Math.PI;
   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness' in m){const materialName=(m.name||'').toLowerCase();if(/cloth|fabric|shirt|jersey|textile/.test(materialName))m.roughness=Math.max(m.roughness||0,.86);else if(/skin|face|body/.test(materialName))m.roughness=Math.max(m.roughness||0,.72);else m.roughness=Math.max(m.roughness||0,.58);}if('metalness' in m)m.metalness=Math.min(m.metalness||0,.08);m.needsUpdate=true;})}}});
   person.group.add(model);
-  const rig={leftArm:model.getObjectByName('Left arm pivot'),rightArm:model.getObjectByName('Right arm pivot'),leftLeg:model.getObjectByName('Left leg pivot'),rightLeg:model.getObjectByName('Right leg pivot')};
-  Object.values(rig).forEach(part=>{if(part)part.userData.baseRotation=part.rotation.clone()});
-  person.glbRig=rig;
-  // Starting stance for a real seven-metre handball throw / goalkeeper ready position.
-  if(person===thrower){if(rig.rightArm)rig.rightArm.rotation.set(-.12,0,-2.25);if(rig.leftArm)rig.leftArm.rotation.set(.04,0,.52);if(rig.leftLeg)rig.leftLeg.rotation.z=-.035;if(rig.rightLeg)rig.rightLeg.rotation.z=.035;}
-  else{if(rig.leftArm)rig.leftArm.rotation.set(-.08,0,-.92);if(rig.rightArm)rig.rightArm.rotation.set(-.08,0,.92);if(rig.leftLeg)rig.leftLeg.rotation.z=-.12;if(rig.rightLeg)rig.rightLeg.rotation.z=.12;}
-  addHandballKit(model,{shirtColor:person===keeper?0xc92835:0x0878cf,shortColor:person===keeper?0x202c3b:0x102e4c,number:person===keeper?'1':'7',keeper:person===keeper});
+  // Ara 3D Gen exports a standard Mixamo-compatible skinned rig.
+  // Keep the imported rig intact; its own animations drive the limbs.
+  person.glbRig=null;
+  person.glbActions={};
+  if(gltf.animations&&gltf.animations.length){
+   const mixer=new THREE.AnimationMixer(model);
+   gltf.animations.forEach(clip=>{person.glbActions[clip.name]=mixer.clipAction(clip)});
+   glbMixers.push(mixer);
+   const idle=gltf.animations.find(clip=>/idle/i.test(clip.name))||gltf.animations[0];
+   const idleAction=person.glbActions[idle.name];
+   idleAction.setLoop(THREE.LoopRepeat,Infinity);
+   idleAction.play();
+   person.glbIdleName=idle.name;
+  }
 
   // Hide the procedural stand-in only after the replacement has loaded successfully.
   person.group.children.forEach(child=>{if(child!==model)child.visible=false;});
-  if(gltf.animations&&gltf.animations.length){
-   const mixer=new THREE.AnimationMixer(model);
-   mixer.clipAction(gltf.animations[0]).play();
-   glbMixers.push(mixer);
-  }
-  console.info('GLB player loaded:',url);
+  console.info('Realistic rigged GLB player loaded:',url);
  },undefined,error=>{if(fallbackUrl){console.warn('External GLB unavailable; trying bundled model:',url,error);loadPlayerGLB(person,fallbackUrl,{height,faceCamera,fallbackUrl:null});return;}console.info('GLB model unavailable; keeping procedural player:',url,error);});
 }
 const thrower=makePerson({x:0,z:.12,shirt:0x0878cf}),keeper=makePerson({x:0,z:-6.45,shirt:0xd43b43,shorts:0x202c3b,keeper:true});thrower.group.scale.setScalar(.86);keeper.group.scale.setScalar(.86);
 loadPlayerGLB(thrower,'./models/player.glb',{height:2.3,faceCamera:true});
-loadPlayerGLB(keeper,'./models/goalkeeper.glb',{height:2.25,faceCamera:true});
+loadPlayerGLB(keeper,'./models/goalkeeper.glb',{height:2.25,faceCamera:false});
 const ballGroup=new THREE.Group();const ball=new THREE.Mesh(new THREE.SphereGeometry(.22,32,24),new THREE.MeshStandardMaterial({color:0xe98b24,roughness:.48,metalness:0}));ball.castShadow=true;ball.receiveShadow=true;ballGroup.add(ball);
 const seamMat=new THREE.MeshBasicMaterial({color:0x282b30});for(let i=0;i<3;i++){const seam=new THREE.Mesh(new THREE.TorusGeometry(.221,.006,5,64),seamMat);seam.rotation.set(i*Math.PI/3,Math.PI/2,0);ballGroup.add(seam)}
 ballGroup.position.set(-.08,2.12,.22);scene.add(ballGroup);
@@ -262,12 +264,14 @@ const $=id=>document.getElementById(id),message=$('message'),aimInfo=$('aimInfo'
 function status(s){message.textContent=s}
 function updateStats(){$('goals').textContent=goals;$('saves').textContent=saves;$('throws').textContent=practice?shots+'/∞':shots+'/5'}
 function setAim(){aimMarker.position.set(aimingX*1.35,1+aimingY*.85,-6.88)}
-function resetThrow(){phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.height='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,.12);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ballGroup.position.set(-.08,2.12,.22);if(thrower.glbRig?.rightArm)thrower.glbRig.rightArm.rotation.z=-2.25;if(thrower.glbRig?.leftArm)thrower.glbRig.leftArm.rotation.z=.52;if(keeper.glbRig?.leftArm)keeper.glbRig.leftArm.rotation.z=-.92;if(keeper.glbRig?.rightArm)keeper.glbRig.rightArm.rotation.z=.92;ballGroup.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
+function resetThrow(){playModelIdle(thrower);playModelIdle(keeper);phase='ready';aimingX=0;aimingY=0;power=45;$('powerFill').style.height='45%';$('powerValue').textContent='45 %';$('aimDot').style.left='50%';$('aimDot').style.top='50%';setAim();thrower.group.position.set(0,0,.12);thrower.group.rotation.set(0,0,0);keeper.group.position.set(0,0,-6.45);keeper.group.rotation.set(0,0,0);keeperDive=0;ballGroup.position.set(-.08,2.12,.22);if(thrower.glbRig?.rightArm)thrower.glbRig.rightArm.rotation.z=-2.25;if(thrower.glbRig?.leftArm)thrower.glbRig.leftArm.rotation.z=.52;if(keeper.glbRig?.leftArm)keeper.glbRig.leftArm.rotation.z=-.92;if(keeper.glbRig?.rightArm)keeper.glbRig.rightArm.rotation.z=.92;ballGroup.rotation.set(0,0,0);$('shoot').disabled=false;status('PŘIPRAV SE – ZAMIŘ NA BRANKU');aimInfo.textContent='LEVÁ STRANA: ZAMÍŘENÍ  •  PRAVÁ STRANA: SÍLA A HOD'}
 function start(isPractice){practice=isPractice;shots=0;goals=0;saves=0;throwNumber=0;updateStats();menu.style.display='none';result.style.display='none';controls.style.display='flex';touchZones.style.display='flex';$('top').style.display='flex';resetThrow()}
 function endSeries(){controls.style.display='none';touchZones.style.display='none';result.style.display='flex';$('resultScore').textContent=goals+' / '+shots;$('resultTitle').textContent=goals>=4?'Výborná střelecká forma!':goals>=2?'Dobrá práce!':'Trénink dělá mistra.';$('resultText').textContent='Proměněné sedmičky: '+goals+'. Zákroky brankáře: '+saves+'. Zkus další sérii a překonej svůj výsledek.'}
 function moveAim(dx,dy){if(phase!=='ready')return;aimingX=Math.max(-1,Math.min(1,aimingX+dx));aimingY=Math.max(-.85,Math.min(.9,aimingY+dy));setAim();status('ZAMÍŘENO • '+(aimingX<-.3?'LEVÁ STRANA':aimingX>.3?'PRAVÁ STRANA':'STŘED'))}
 $('start').onclick=()=>start(false);$('practice').onclick=()=>start(true);$('again').onclick=()=>start(practice);$('home').onclick=()=>{result.style.display='none';menu.style.display='flex';$('top').style.display='flex';$('throws').textContent='0/5'};
-function shoot(){if(phase!=='ready')return;phase='flight';$('shoot').disabled=true;shots++;throwNumber++;updateStats();ballStart.set(-.08,2.12,.22);ballTarget.set(aimingX*1.35,Math.max(.12,Math.min(1.92,1+aimingY*.85+(power-45)*.003)),-7.15);ballGroup.position.copy(ballStart);shotTime=0;shotDuration=.62-(power/100)*.22;const side=aimingX+(Math.random()-.5)*.24;keeperDiveSide=Math.abs(side)<.16?(Math.random()<.5?-1:1):Math.sign(side);const guess=Math.random()<.22?0:keeperDiveSide;keeperTarget=guess*.95;keeperDive=0;keeperStart=keeper.group.position.x;status('STŘELA! BRANKÁŘ REAGUJE…');aimInfo.textContent=''}
+function playModelAnimation(person,name){if(!person?.glbActions)return;Object.values(person.glbActions).forEach(action=>action.stop());const action=person.glbActions[name];if(action){action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.play();}else if(person.glbIdleName&&person.glbActions[person.glbIdleName]){const idle=person.glbActions[person.glbIdleName];idle.reset();idle.setLoop(THREE.LoopRepeat,Infinity);idle.play();}}
+function playModelIdle(person){if(!person?.glbActions||!person.glbIdleName)return;Object.values(person.glbActions).forEach(action=>action.stop());const idle=person.glbActions[person.glbIdleName];idle.reset();idle.setLoop(THREE.LoopRepeat,Infinity);idle.play();}
+function shoot(){if(phase!=='ready')return;playModelAnimation(thrower,'Throw grenade');phase='flight';$('shoot').disabled=true;shots++;throwNumber++;updateStats();ballStart.set(-.08,2.12,.22);ballTarget.set(aimingX*1.35,Math.max(.12,Math.min(1.92,1+aimingY*.85+(power-45)*.003)),-7.15);ballGroup.position.copy(ballStart);shotTime=0;shotDuration=.62-(power/100)*.22;const side=aimingX+(Math.random()-.5)*.24;keeperDiveSide=Math.abs(side)<.16?(Math.random()<.5?-1:1):Math.sign(side);const guess=Math.random()<.22?0:keeperDiveSide;keeperTarget=guess*.95;keeperDive=0;keeperStart=keeper.group.position.x;status('STŘELA! BRANKÁŘ REAGUJE…');aimInfo.textContent=''}
 $('shoot').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
 
 
