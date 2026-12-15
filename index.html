@@ -173,6 +173,40 @@ function makePerson({x=0,z=0,shirt=0x0878cf,shorts=0x102e4c,keeper=false}={}){
  g.position.set(x,0,z);scene.add(g);
  return {group:g,arms,forearms,legs,glbRig:null,homeX:x,homeZ:z};
 }
+// Match kit overlay for the realistic textured GLB athletes.
+function addHandballKit(model,{shirtColor=0x0878cf,shortColor=0x102e4c,number='7',keeper=false}={}){
+ const kit=new THREE.Group();kit.rotation.y=Math.PI;model.add(kit);
+ const jersey=new THREE.MeshPhysicalMaterial({color:shirtColor,roughness:.72,clearcoat:.12,clearcoatRoughness:.8});
+ const shortsMat=new THREE.MeshStandardMaterial({color:shortColor,roughness:.78});
+ const trimMat=new THREE.MeshStandardMaterial({color:0xe8f5ff,roughness:.55});
+ const add=(geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;kit.add(mesh);return mesh;};
+ // Slightly loose handball shirt, separate sleeves and reinforced collar.
+ const torso=add(new THREE.CylinderGeometry(.235,.285,.70,32,1,false),jersey,0,1.30,0);
+ torso.scale.set(1.12,1,.78);
+ const leftSleeve=add(new THREE.CylinderGeometry(.115,.135,.30,24),jersey,-.285,1.53,0);
+ leftSleeve.rotation.z=-Math.PI/2-.12;leftSleeve.scale.z=.82;
+ const rightSleeve=add(new THREE.CylinderGeometry(.115,.135,.30,24),jersey,.285,1.53,0);
+ rightSleeve.rotation.z=Math.PI/2+.12;rightSleeve.scale.z=.82;
+ const collar=add(new THREE.TorusGeometry(.125,.018,10,32),trimMat,0,1.655,0);
+ collar.rotation.x=Math.PI/2;
+ const shorts=add(new THREE.CylinderGeometry(.265,.29,.31,32),shortsMat,0,.82,0);
+ shorts.scale.set(1.08,1,.82);
+ for(const side of [-1,1]){
+  const stripe=add(new THREE.BoxGeometry(.025,.25,.012),trimMat,side*.292,.82,-.12);
+  stripe.rotation.z=side*.035;
+ }
+ const numberCanvas=document.createElement('canvas');numberCanvas.width=256;numberCanvas.height=256;
+ const ctx=numberCanvas.getContext('2d');ctx.clearRect(0,0,256,256);ctx.fillStyle='#ffffff';ctx.font='900 174px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#10263d';ctx.shadowBlur=5;ctx.fillText(number,128,132);
+ const numberTexture=new THREE.CanvasTexture(numberCanvas);numberTexture.colorSpace=THREE.SRGBColorSpace;
+ const numberMesh=add(new THREE.PlaneGeometry(.24,.27),new THREE.MeshBasicMaterial({map:numberTexture,transparent:true,side:THREE.DoubleSide}),0,1.31,-.224);
+ numberMesh.renderOrder=3;
+ // Small chest crest and sleeve piping give the kit a finished match-day look.
+ const crest=add(new THREE.CircleGeometry(.055,24),trimMat,-.16,1.48,-.226);
+ crest.renderOrder=3;
+ const piping=add(new THREE.TorusGeometry(.132,.008,6,32),trimMat,0,1.655,0);
+ piping.rotation.x=Math.PI/2;
+ kit.userData.isHandballKit=true;
+}
 // GLB model support. When a model file is not present, the detailed procedural player remains visible.
 const gltfLoader=new GLTFLoader();
 const glbMixers=[];
@@ -192,6 +226,7 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   const rig={leftArm:model.getObjectByName('Left arm pivot'),rightArm:model.getObjectByName('Right arm pivot'),leftLeg:model.getObjectByName('Left leg pivot'),rightLeg:model.getObjectByName('Right leg pivot')};
   Object.values(rig).forEach(part=>{if(part)part.userData.baseRotation=part.rotation.clone()});
   person.glbRig=rig;
+  addHandballKit(model,{shirtColor:person===keeper?0xc92835:0x0878cf,shortColor:person===keeper?0x202c3b:0x102e4c,number:person===keeper?'1':'7',keeper:person===keeper});
   // Hide the procedural stand-in only after the replacement has loaded successfully.
   person.group.children.forEach(child=>{if(child!==model)child.visible=false;});
   if(gltf.animations&&gltf.animations.length){
