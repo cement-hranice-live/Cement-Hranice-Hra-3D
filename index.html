@@ -242,8 +242,8 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   if(faceCamera)model.rotation.y=Math.PI;
   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness' in m){const materialName=(m.name||'').toLowerCase();if(/cloth|fabric|shirt|jersey|textile/.test(materialName))m.roughness=Math.max(m.roughness||0,.86);else if(/skin|face|body/.test(materialName))m.roughness=Math.max(m.roughness||0,.72);else m.roughness=Math.max(m.roughness||0,.58);}if('metalness' in m)m.metalness=Math.min(m.metalness||0,.08);m.needsUpdate=true;})}}});
   person.group.add(model);
-  // Visible goalkeeper lower-body completion: the source GLB has leg bones,
-  // but its skinned mesh does not render the legs correctly in the game pose.
+  // Visible goalkeeper lower-body completion: keep this group visible with the GLB model.
+  let keeperLowerBody=null;
   if(person===keeper){
    const lowerBody=new THREE.Group();
    const shortsMat=new THREE.MeshStandardMaterial({color:0x202c3b,roughness:.82});
@@ -261,6 +261,7 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
     const shoe=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,.32),shoeMat);
     shoe.position.set(x,.055,.085);shoe.castShadow=true;lowerBody.add(shoe);
    }
+   keeperLowerBody=lowerBody;
    person.group.add(lowerBody);
   }
   // Ara 3D Gen game rig: standard Mixamo-compatible bones.
@@ -279,7 +280,7 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   setModelReadyPose(person);
 
   // Keep only the loaded realistic GLB athlete; this scene intentionally has no procedural shooter/keeper stand-in.
-  person.group.children.forEach(child=>{if(child!==model)child.visible=false;});
+  person.group.children.forEach(child=>{if(child!==model&&child!==keeperLowerBody)child.visible=false;});
   console.info('Realistic rigged GLB player loaded:',url);
  },undefined,error=>{if(fallbackUrl){console.warn('External GLB unavailable; trying bundled model:',url,error);loadPlayerGLB(person,fallbackUrl,{height,faceCamera,fallbackUrl:null});return;}console.info('GLB model unavailable; keeping procedural player:',url,error);});
 }
