@@ -218,21 +218,13 @@ function addHandballKit(model,{shirtColor=0x0878cf,shortColor=0x102e4c,number='7
 }
 function setModelReadyPose(person){
  const r=person?.glbRig;if(!r)return;
- if(person===thrower){
-  if(r.rightArm)r.rightArm.rotation.set(-.18,0,-1.02);
-  if(r.rightForeArm)r.rightForeArm.rotation.set(-.95,0,0);
-  if(r.leftArm)r.leftArm.rotation.set(-.12,0,.18);
-  if(r.leftForeArm)r.leftForeArm.rotation.set(-.35,0,0);
-  if(r.spine)r.spine.rotation.set(0,.035,0);
- }else{
-  if(r.leftArm)r.leftArm.rotation.set(-.12,0,.72);
-  if(r.rightArm)r.rightArm.rotation.set(-.12,0,-.72);
-  if(r.leftForeArm)r.leftForeArm.rotation.set(-.55,0,0);
-  if(r.rightForeArm)r.rightForeArm.rotation.set(-.55,0,0);
-  if(r.leftLeg)r.leftLeg.rotation.set(0,0,.06);
-  if(r.rightLeg)r.rightLeg.rotation.set(0,0,-.06);
-  if(r.spine)r.spine.rotation.set(0,0,0);
- }
+ if(r.leftArm)r.leftArm.rotation.set(-.12,0,.72);
+ if(r.rightArm)r.rightArm.rotation.set(-.12,0,-.72);
+ if(r.leftForeArm)r.leftForeArm.rotation.set(-.55,0,0);
+ if(r.rightForeArm)r.rightForeArm.rotation.set(-.55,0,0);
+ if(r.leftLeg)r.leftLeg.rotation.set(0,0,.06);
+ if(r.rightLeg)r.rightLeg.rotation.set(0,0,-.06);
+ if(r.spine)r.spine.rotation.set(0,0,0);
 }
 // GLB model support. When a model file is not present, the detailed procedural player remains visible.
 const gltfLoader=new GLTFLoader();
@@ -344,7 +336,7 @@ if(keeperModelRig?.leftForeArm)keeperModelRig.leftForeArm.rotation.x=-.55-keeper
 if(keeperModelRig?.rightForeArm)keeperModelRig.rightForeArm.rotation.x=-.55-keeperDive*.32;
 if(keeperModelRig?.leftLeg)keeperModelRig.leftLeg.rotation.z=.06+keeperDive*.42;
 if(keeperModelRig?.rightLeg)keeperModelRig.rightLeg.rotation.z=-.06-keeperDive*.42;
-if(keeperModelRig?.spine)keeperModelRig.spine.rotation.z=-keeperTarget*keeperDive*.22;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;keeper.arms[0].rotation.z=-.9-keeperTarget*.45;keeper.arms[1].rotation.z=.9-keeperTarget*.45;keeper.legs[0].rotation.z=.3;keeper.legs[1].rotation.z=-.3;
+if(keeperModelRig?.spine)keeperModelRig.spine.rotation.z=-keeperTarget*keeperDive*.22;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;
 
 if(p>=1)finishShot();}
 if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){endSeries()}else{resetThrow();updateStats()}}}
