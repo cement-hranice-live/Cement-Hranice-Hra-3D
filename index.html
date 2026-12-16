@@ -242,6 +242,27 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   if(faceCamera)model.rotation.y=Math.PI;
   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;if(obj.material){const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness' in m){const materialName=(m.name||'').toLowerCase();if(/cloth|fabric|shirt|jersey|textile/.test(materialName))m.roughness=Math.max(m.roughness||0,.86);else if(/skin|face|body/.test(materialName))m.roughness=Math.max(m.roughness||0,.72);else m.roughness=Math.max(m.roughness||0,.58);}if('metalness' in m)m.metalness=Math.min(m.metalness||0,.08);m.needsUpdate=true;})}}});
   person.group.add(model);
+  // Visible goalkeeper lower-body completion: the source GLB has leg bones,
+  // but its skinned mesh does not render the legs correctly in the game pose.
+  if(person===keeper){
+   const lowerBody=new THREE.Group();
+   const shortsMat=new THREE.MeshStandardMaterial({color:0x202c3b,roughness:.82});
+   const sockMat=new THREE.MeshStandardMaterial({color:0xf1f1f1,roughness:.9});
+   const skinMat=new THREE.MeshStandardMaterial({color:0xc98f6c,roughness:.78});
+   const shoeMat=new THREE.MeshStandardMaterial({color:0x172334,roughness:.72});
+   for(const side of [-1,1]){
+    const x=side*.19;
+    const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.34,8,16),shortsMat);
+    thigh.position.set(x,.69,0);thigh.castShadow=true;thigh.receiveShadow=true;lowerBody.add(thigh);
+    const knee=new THREE.Mesh(new THREE.SphereGeometry(.092,16,12),skinMat);
+    knee.position.set(x,.46,.012);knee.castShadow=true;lowerBody.add(knee);
+    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.078,.39,8,16),sockMat);
+    shin.position.set(x,.255,.015);shin.castShadow=true;shin.receiveShadow=true;lowerBody.add(shin);
+    const shoe=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,.32),shoeMat);
+    shoe.position.set(x,.055,.085);shoe.castShadow=true;lowerBody.add(shoe);
+   }
+   person.group.add(lowerBody);
+  }
   // Ara 3D Gen game rig: standard Mixamo-compatible bones.
   person.glbRig={
    leftArm:model.getObjectByName('LeftArm'),
