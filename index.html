@@ -222,8 +222,8 @@ function setModelReadyPose(person){
  if(r.rightArm)r.rightArm.rotation.set(-.12,0,-.72);
  if(r.leftForeArm)r.leftForeArm.rotation.set(-.55,0,0);
  if(r.rightForeArm)r.rightForeArm.rotation.set(-.55,0,0);
- if(r.leftLeg)r.leftLeg.rotation.set(0,0,.06);
- if(r.rightLeg)r.rightLeg.rotation.set(0,0,-.06);
+ // Zachovat původní orientaci stehen z GLB riggu; přepisování rotace
+ // v klidové póze převracelo nohy mimo přirozenou anatomickou polohu.
  if(r.spine)r.spine.rotation.set(0,0,0);
 }
 // GLB model support. When a model file is not present, the detailed procedural player remains visible.
@@ -334,8 +334,7 @@ if(keeperModelRig?.leftArm)keeperModelRig.leftArm.rotation.z=.72+keeperDive*.42;
 if(keeperModelRig?.rightArm)keeperModelRig.rightArm.rotation.z=-.72-keeperDive*.42;
 if(keeperModelRig?.leftForeArm)keeperModelRig.leftForeArm.rotation.x=-.55-keeperDive*.32;
 if(keeperModelRig?.rightForeArm)keeperModelRig.rightForeArm.rotation.x=-.55-keeperDive*.32;
-if(keeperModelRig?.leftLeg)keeperModelRig.leftLeg.rotation.z=.06+keeperDive*.42;
-if(keeperModelRig?.rightLeg)keeperModelRig.rightLeg.rotation.z=-.06-keeperDive*.42;
+// Nohy zůstávají v přirozené orientaci modelu; pohyb brankáře řešíme posunem těla.
 if(keeperModelRig?.spine)keeperModelRig.spine.rotation.z=-keeperTarget*keeperDive*.22;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;
 
 if(p>=1)finishShot();}
