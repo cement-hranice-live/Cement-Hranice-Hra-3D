@@ -217,14 +217,30 @@ function addHandballKit(model,{shirtColor=0x0878cf,shortColor=0x102e4c,number='7
  kit.userData.isHandballKit=true;
 }
 function setModelReadyPose(person){
- const r=person?.glbRig;if(!r)return;
- if(r.leftArm)r.leftArm.rotation.set(-.12,0,.72);
- if(r.rightArm)r.rightArm.rotation.set(-.12,0,-.72);
- if(r.leftForeArm)r.leftForeArm.rotation.set(-.55,0,0);
- if(r.rightForeArm)r.rightForeArm.rotation.set(-.55,0,0);
- // Zachovat původní orientaci stehen z GLB riggu; přepisování rotace
- // v klidové póze převracelo nohy mimo přirozenou anatomickou polohu.
- if(r.spine)r.spine.rotation.set(0,0,0);
+ if(!person)return;
+ if(person.glbRig){
+  const r=person.glbRig;
+  if(r.leftArm)r.leftArm.rotation.set(-.12,0,.72);
+  if(r.rightArm)r.rightArm.rotation.set(-.12,0,-.72);
+  if(r.leftForeArm)r.leftForeArm.rotation.set(-.55,0,0);
+  if(r.rightForeArm)r.rightForeArm.rotation.set(-.55,0,0);
+  if(r.spine)r.spine.rotation.set(0,0,0);
+  return;
+ }
+ // Symetrický, přirozený základní postoj brankáře – dvě paže vzhůru,
+ // lokty lehce pokrčené a obě nohy pevně pod tělem.
+ if(person.arms?.length===2){
+  person.arms[0].rotation.set(-.08,0,-.78);
+  person.arms[1].rotation.set(-.08,0,.78);
+ }
+ if(person.forearms?.length===2){
+  person.forearms[0].rotation.set(-.45,0,-.08);
+  person.forearms[1].rotation.set(-.45,0,.08);
+ }
+ if(person.legs?.length===2){
+  person.legs[0].rotation.set(0,0,-.035);
+  person.legs[1].rotation.set(0,0,.035);
+ }
 }
 // GLB model support. When a model file is not present, the detailed procedural player remains visible.
 const gltfLoader=new GLTFLoader();
@@ -262,10 +278,11 @@ function loadPlayerGLB(person,url,{height=2.3,faceCamera=true,fallbackUrl=null}=
   console.info('Realistic rigged GLB player loaded:',url);
  },undefined,error=>{if(fallbackUrl){console.warn('External GLB unavailable; trying bundled model:',url,error);loadPlayerGLB(person,fallbackUrl,{height,faceCamera,fallbackUrl:null});return;}console.info('GLB model unavailable; keeping procedural player:',url,error);});
 }
-// Jedinou postavou na hřišti je realistický brankář z GLB modelu.
-const keeper={group:new THREE.Group(),glbRig:null,homeX:0,homeZ:-6.45};
-keeper.group.position.set(0,0,-6.45);keeper.group.scale.setScalar(1);scene.add(keeper.group);
-loadPlayerGLB(keeper,'./models/goalkeeper.glb',{height:2.25,faceCamera:false});
+// Brankář: samostatná anatomicky souvislá postava vytvořená přímo v Three.js.
+// Nepoužíváme vadný externí GLB, který způsoboval chybějící či zdvojené končetiny.
+const keeper=makePerson({x:0,z:-6.45,shirt:0xe8edf2,shorts:0x202d3b,keeper:true});
+keeper.group.scale.setScalar(1);
+setModelReadyPose(keeper);
 const ballGroup=new THREE.Group();const ball=new THREE.Mesh(new THREE.SphereGeometry(.105,32,24),new THREE.MeshStandardMaterial({color:0xe98b24,roughness:.48,metalness:0}));ball.castShadow=true;ball.receiveShadow=true;ballGroup.add(ball);
 const seamMat=new THREE.MeshBasicMaterial({color:0x282b30});for(let i=0;i<3;i++){const seam=new THREE.Mesh(new THREE.TorusGeometry(.106,.003,5,64),seamMat);seam.rotation.set(i*Math.PI/3,Math.PI/2,0);ballGroup.add(seam)}
 ballGroup.position.set(0,1.08,.25);scene.add(ballGroup);
@@ -327,15 +344,38 @@ addEventListener('keydown',e=>{
  if(e.code==='Space'||e.key==='Enter'){e.preventDefault();shoot();}
 });
 function finishShot(){const x=ballTarget.x,y=ballTarget.y;const inGoal=Math.abs(x)<1.43&&y>.08&&y<1.92;const keeperX=keeper.group.position.x;const keeperReach=Math.abs(x-keeperX)<.78&&y<2.5;if(inGoal&&keeperReach){saves++;status('ZÁKROK BRANKÁŘE!');}else if(inGoal){goals++;status('GÓÓÓL! KRÁSNĚ UMÍSTĚNÁ SEDMIČKA!');}else{status('VEDLE NEBO NAD BRANKU!');}updateStats();phase='result';roundReset=1.25}
-function tick(dt){animTime+=dt;glbMixers.forEach(mixer=>mixer.update(dt));if(phase==='ready'){keeper.group.position.y=Math.abs(Math.sin(animTime*2.2))*.025;keeper.group.position.x=Math.sin(animTime*.7)*.09;ballGroup.position.set(0,1.08+Math.sin(animTime*3)*.012,.25);const sway=Math.sin(animTime*2)*.06;const kr=keeper.glbRig;if(kr){if(kr.leftArm)kr.leftArm.rotation.z=.72+sway*.22;if(kr.rightArm)kr.rightArm.rotation.z=-.72-sway*.22;if(kr.leftForeArm)kr.leftForeArm.rotation.x=-.55+Math.sin(animTime*1.7)*.035;if(kr.rightForeArm)kr.rightForeArm.rotation.x=-.55-Math.sin(animTime*1.7)*.035;}}
+function tick(dt){animTime+=dt;glbMixers.forEach(mixer=>mixer.update(dt));if(phase==='ready'){
+ keeper.group.position.y=Math.abs(Math.sin(animTime*2.2))*.018;
+ keeper.group.position.x=Math.sin(animTime*.7)*.035;
+ ballGroup.position.set(0,1.08+Math.sin(animTime*3)*.012,.25);
+ const sway=Math.sin(animTime*2)*.035;
+ if(keeper.arms?.length===2){
+  keeper.arms[0].rotation.z=-.78-sway;
+  keeper.arms[1].rotation.z=.78+sway;
+ }
+ if(keeper.forearms?.length===2){
+  keeper.forearms[0].rotation.x=-.45+Math.sin(animTime*1.7)*.025;
+  keeper.forearms[1].rotation.x=-.45-Math.sin(animTime*1.7)*.025;
+ }
+}
 if(phase==='flight'){shotTime+=dt;const p=Math.min(1,shotTime/shotDuration);const ease=p*p*(3-2*p);ballGroup.position.lerpVectors(ballStart,ballTarget,ease);ballGroup.position.y+=Math.sin(p*Math.PI)*.24;
-const keeperModelRig=keeper.glbRig;
-if(keeperModelRig?.leftArm)keeperModelRig.leftArm.rotation.z=.72+keeperDive*.42;
-if(keeperModelRig?.rightArm)keeperModelRig.rightArm.rotation.z=-.72-keeperDive*.42;
-if(keeperModelRig?.leftForeArm)keeperModelRig.leftForeArm.rotation.x=-.55-keeperDive*.32;
-if(keeperModelRig?.rightForeArm)keeperModelRig.rightForeArm.rotation.x=-.55-keeperDive*.32;
-// Nohy zůstávají v přirozené orientaci modelu; pohyb brankáře řešíme posunem těla.
-if(keeperModelRig?.spine)keeperModelRig.spine.rotation.z=-keeperTarget*keeperDive*.22;ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;
+// Celá anatomie reaguje společně: paže se roztahují do zákroku,
+ // lokty zůstávají mírně pokrčené a nohy se přirozeně roznoží.
+const reach=keeperDive;
+if(keeper.arms?.length===2){
+ keeper.arms[0].rotation.z=-(.78+reach*.58);
+ keeper.arms[1].rotation.z=(.78+reach*.58);
+ keeper.arms[0].rotation.x=-keeperTarget*.12*reach;
+ keeper.arms[1].rotation.x=-keeperTarget*.12*reach;
+}
+if(keeper.forearms?.length===2){
+ keeper.forearms[0].rotation.x=-.45-reach*.22;
+ keeper.forearms[1].rotation.x=-.45-reach*.22;
+}
+if(keeper.legs?.length===2){
+ keeper.legs[0].rotation.z=-.035-keeperTarget*.20*reach;
+ keeper.legs[1].rotation.z=.035-keeperTarget*.20*reach;
+}ballGroup.rotation.x-=dt*12;ballGroup.rotation.z-=dt*8;keeperDive=Math.min(1,keeperDive+dt*2.6);const diveEase=1-Math.pow(1-keeperDive,3);keeper.group.position.x=keeperStart+(keeperTarget-keeperStart)*diveEase;keeper.group.position.y=Math.sin(diveEase*Math.PI)*.3;keeper.group.rotation.z=-keeperTarget*.32;
 
 if(p>=1)finishShot();}
 if(phase==='result'){roundReset-=dt;if(roundReset<=0){if(!practice&&shots>=5){endSeries()}else{resetThrow();updateStats()}}}
